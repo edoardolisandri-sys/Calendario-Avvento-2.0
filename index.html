@@ -1,0 +1,4167 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calendario dell'Avvento di Cristo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Caveat:wght@600;700&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --ink: #18181b;
+      --paper: #fffdf9;
+      --backdrop: #1e242b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Patrick Hand', 'Caveat', cursive, sans-serif;
+      background-color: var(--backdrop);
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(220, 38, 38, 0.22), transparent 42%),
+        radial-gradient(circle at 82% 16%, rgba(22, 163, 74, 0.22), transparent 44%),
+        radial-gradient(circle at 50% 88%, rgba(245, 158, 11, 0.16), transparent 48%),
+        radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 0);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+      color: var(--ink);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
+
+    .handwritten-title {
+      font-family: 'Architects Daughter', 'Caveat', cursive, sans-serif;
+      letter-spacing: 0.03em;
+    }
+
+    .sketch-sheet {
+      background-color: var(--paper);
+      border: 2.5px solid var(--ink);
+      border-radius: 6px 12px 8px 10px / 10px 7px 12px 6px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42), 5px 6px 0px #09090b;
+    }
+
+    .tile-group {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .tile-timer {
+      border: 2px solid var(--ink);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0 / 6px 6px 0 0;
+      padding: 3px 4px;
+      text-align: center;
+      font-weight: 700;
+      line-height: 1.2;
+      background-color: #fef2f2;
+      color: #7f1d1d;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .tile-timer.is-unlocked {
+      background-color: #fef3c7;
+      color: #78350f;
+      border-color: #78350f;
+    }
+
+    .tile-timer.is-won {
+      background-color: #dcfce7;
+      color: #14532d;
+      border-color: #14532d;
+    }
+
+    .tile-card {
+      background-color: #ffffff;
+      border: 2px solid var(--ink);
+      border-radius: 0 0 8px 6px / 0 0 5px 8px;
+      aspect-ratio: 1 / 0.92;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      text-align: center;
+      transition: transform 0.14s ease, background-color 0.2s ease, box-shadow 0.14s ease;
+    }
+
+    .tile-card.is-locked {
+      cursor: not-allowed;
+      background-color: #fafafa;
+      color: #71717a;
+    }
+
+    .tile-card.is-playable {
+      cursor: pointer;
+      background-color: #fffbeb;
+      border-color: #991b1b;
+      box-shadow: 2px 3px 0px rgba(153, 27, 27, 0.25);
+    }
+
+    .tile-card.is-playable:hover {
+      background-color: #fef3c7;
+      transform: translateY(-2px);
+      box-shadow: 3px 4px 0px rgba(153, 27, 27, 0.35);
+    }
+
+    .tile-card.is-won {
+      cursor: pointer;
+      background-color: #f0fdf4;
+      border-color: #15803d;
+      box-shadow: 2px 3px 0px rgba(21, 128, 61, 0.25);
+    }
+
+    .tile-card.is-won:hover {
+      background-color: #dcfce7;
+      transform: translateY(-2px);
+    }
+
+    .sketch-btn {
+      border: 2px solid var(--ink);
+      border-radius: 7px 5px 7px 6px / 6px 7px 5px 7px;
+      background-color: #ffffff;
+      color: #18181b;
+      box-shadow: 2px 2px 0px var(--ink);
+      transition: transform 0.1s ease, background-color 0.15s ease, box-shadow 0.1s ease;
+      cursor: pointer;
+    }
+
+    .sketch-btn:hover:not(:disabled) {
+      background-color: #fef3c7;
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px var(--ink);
+    }
+
+    .sketch-btn:active:not(:disabled) {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    .sketch-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .sketch-btn-gold {
+      background-color: #fef3c7;
+      border-color: #78350f;
+      color: #451a03;
+      box-shadow: 2px 2px 0px #78350f;
+    }
+
+    .bb-board-shell {
+      background: linear-gradient(160deg, #1e1b4b 0%, #312e81 55%, #1e293b 100%);
+      border: 2.5px solid #18181b;
+      box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.14), inset 0 -4px 10px rgba(0, 0, 0, 0.45), 0 5px 0 #18181b;
+    }
+
+    .bb-cell-empty {
+      background: rgba(15, 23, 42, 0.52);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+    }
+
+    .bb-cell-empty:hover {
+      background: rgba(254, 243, 199, 0.22);
+      border-color: rgba(251, 191, 36, 0.65);
+    }
+
+    .bb-block-filled {
+      border-width: 2px;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.48), inset 0 -3px 0 rgba(0, 0, 0, 0.28), 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .bb-preview-ok {
+      background: rgba(52, 211, 153, 0.42) !important;
+      border: 1.5px solid #6ee7b7 !important;
+      box-shadow: inset 0 0 8px rgba(16, 185, 129, 0.55);
+    }
+
+    .bb-preview-bad {
+      background: rgba(248, 113, 113, 0.42) !important;
+      border: 1.5px solid #fca5a5 !important;
+      box-shadow: inset 0 0 8px rgba(239, 68, 68, 0.55);
+    }
+
+    .px-stage-shell {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(192, 38, 211, 0.14), transparent 55%),
+        radial-gradient(circle at 80% 80%, rgba(34, 211, 238, 0.14), transparent 55%),
+        #1e1b2e;
+      border: 2.5px solid #18181b;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.35), 0 4px 0 #18181b;
+    }
+
+    .px-board-grid {
+      background-color: #ffffff;
+      border: 2.5px solid #18181b;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+    }
+
+    .px-cell {
+      box-shadow: inset 0 0 0 0.5px rgba(24, 24, 27, 0.09);
+    }
+
+    .px-cell.is-highlighted {
+      box-shadow: inset 0 0 0 1.5px rgba(250, 204, 21, 0.98), 0 0 6px rgba(250, 204, 21, 0.8) !important;
+      z-index: 2;
+      position: relative;
+    }
+
+    .bj-table-felt {
+      background:
+        radial-gradient(circle at 50% 22%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 58%),
+        radial-gradient(circle at 50% 50%, #15803d 0%, #14532d 78%, #052e16 100%);
+      border: 3px solid #78350f;
+      box-shadow:
+        inset 0 0 0 2px rgba(251, 191, 36, 0.45),
+        inset 0 10px 24px rgba(0, 0, 0, 0.35),
+        0 6px 14px rgba(0, 0, 0, 0.22);
+    }
+
+    .bj-chip {
+      border: 2px dashed rgba(255, 255, 255, 0.85);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.4);
+    }
+
+    @keyframes cardStrikeUp {
+      0% { transform: translateY(0) scale(1); }
+      45% { transform: translateY(-12px) scale(1.06); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    @keyframes cardStrikeDown {
+      0% { transform: translateY(0) scale(1); }
+      45% { transform: translateY(12px) scale(1.06); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    @keyframes cardDeathFade {
+      0% { transform: scale(1) rotate(0deg); opacity: 1; }
+      50% { transform: scale(1.08) rotate(-4deg); opacity: 0.55; }
+      100% { transform: scale(0.75) rotate(6deg); opacity: 0; }
+    }
+
+    .ins-anim-attack-up {
+      animation: cardStrikeUp 0.36s ease;
+    }
+
+    .ins-anim-attack-down {
+      animation: cardStrikeDown 0.36s ease;
+    }
+
+    .ins-anim-death {
+      animation: cardDeathFade 0.42s ease forwards;
+    }
+
+    @keyframes bossEntranceBanner {
+      0% { opacity: 0; transform: scale(0.84) translateY(-10px); }
+      18% { opacity: 1; transform: scale(1.03) translateY(0); }
+      82% { opacity: 1; transform: scale(1) translateY(0); }
+      100% { opacity: 0; transform: scale(0.96) translateY(-6px); }
+    }
+
+    .ins-boss-transition {
+      animation: bossEntranceBanner 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between py-6 px-3 sm:py-9 sm:px-6">
+
+  <!-- Foglio bianco natalizio disegnato a mano -->
+  <main class="w-full max-w-md sm:max-w-xl sketch-sheet px-4 py-7 sm:px-8 sm:py-9 flex flex-col items-center">
+    <header class="text-center mb-6 sm:mb-8 w-full">
+      <div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full border border-amber-800/40 bg-red-50 text-red-900 text-xs font-bold mb-2">
+        <span>🎄</span>
+        <span>Tempo d'Avvento • Natale</span>
+        <span>✨</span>
+      </div>
+      <h1 class="handwritten-title text-2xl sm:text-3xl md:text-4xl font-bold leading-snug text-zinc-900 uppercase">
+        CALENDARIO<br />
+        DELL'AVVENTO<br />
+        DI CRISTO
+      </h1>
+    </header>
+
+    <!-- Griglia delle 24 caselle (1 - 24 Dicembre) -->
+    <section
+      id="advent-grid"
+      aria-label="Caselle del Calendario dell'Avvento dal 1 al 24 Dicembre"
+      class="grid grid-cols-3 gap-x-3 gap-y-4 sm:gap-x-4 sm:gap-y-5 w-full"
+    ></section>
+
+    <!-- Barra di stato / avviso -->
+    <p id="status-message" class="mt-6 text-center text-sm sm:text-base text-zinc-700 min-h-[24px]">
+      Ogni riquadro si sblocca alla mezzanotte del rispettivo giorno di Dicembre.
+    </p>
+  </main>
+
+  <!-- Controlli in basso -->
+  <footer class="w-full max-w-md sm:max-w-xl mt-6 sketch-sheet p-4 text-center">
+    <div id="clock-readout" class="text-xs sm:text-sm font-bold text-zinc-800">
+      Data attiva: --
+    </div>
+  </footer>
+
+  <!-- Modale Gioco / Vinto -->
+  <div
+    id="modal-backdrop"
+    class="fixed inset-0 bg-black/70 hidden items-center justify-center p-3 sm:p-5 z-50"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <div id="modal-panel" class="sketch-sheet w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden bg-white">
+      <div class="flex items-center justify-between px-4 py-3 border-b-2 border-zinc-900 bg-amber-50">
+        <div class="flex items-center gap-2 overflow-hidden">
+          <span id="modal-day-label" class="shrink-0 text-xs font-bold uppercase px-2 py-0.5 border border-zinc-900 rounded bg-white">
+            1 Dicembre
+          </span>
+          <h2 id="modal-title" class="handwritten-title text-lg sm:text-xl font-bold text-zinc-900 truncate">
+            Gioco
+          </h2>
+        </div>
+        <button type="button" id="modal-close-btn" aria-label="Chiudi" class="sketch-btn px-3 py-1 text-sm font-bold shrink-0">
+          ✕ Chiudi
+        </button>
+      </div>
+
+      <div id="modal-body" class="p-4 sm:p-6 overflow-y-auto flex-1 flex flex-col items-center justify-center"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const DAYS_CONFIG = [
+        { day: 1,  title: "Blackjack dell'Avvento",      word: "prova" },
+        { day: 2,  title: "Block Blast dell'Avvento",    word: "ADHD" },
+        { day: 3,  title: "Rapunzel Temple Run 3D",      word: "Vegeta" },
+        { day: 4,  title: "Cabina delle Carte (3 Boss)", word: "Capybara" },
+        { day: 5,  title: "Pixel Art Emz 64x64",         word: "Ems" },
+        { day: 6,  title: "Speranza Viva",               word: "Zucchero" },
+        { day: 7,  title: "Amore Senza Confini",         word: "amore" },
+        { day: 8,  title: "La Stella nel Cielo",         word: "stella" },
+        { day: 9,  title: "I Pastori sulla Collina",     word: "pastori" },
+        { day: 10, title: "I Magi in Viaggio",           word: "magi" },
+        { day: 11, title: "La Città di Betlemme",        word: "betlemme" },
+        { day: 12, title: "Il Canto di Gloria",          word: "canto" },
+        { day: 13, title: "Il Dono Più Grande",          word: "dono" },
+        { day: 14, title: "Notte Santa",                 word: "notte" },
+        { day: 15, title: "Messaggio dell'Angelo",       word: "angelo" },
+        { day: 16, title: "Custodire nel Cuore",         word: "cuore" },
+        { day: 17, title: "Un Cammino Nuovo",            word: "cammino" },
+        { day: 18, title: "L'Attesa Fiduciosa",          word: "attesa" },
+        { day: 19, title: "L'Aurora dell'Avvento",       word: "aurora" },
+        { day: 20, title: "Cuore di Misericordia",       word: "misericordia" },
+        { day: 21, title: "La Forza dell'Umiltà",        word: "umilta" },
+        { day: 22, title: "Sorgente di Vita",            word: "vita" },
+        { day: 23, title: "Promessa di Salvezza",        word: "salvezza" },
+        { day: 24, title: "La Nascita di Gesù",          word: "gesu" }
+      ];
+
+      const DAY_ICONS = ["🎄", "⭐", "🔔", "🕯️", "❄️", "🎁"];
+      const STORAGE_KEY = "calendario_avvento_cristo_vinto_v5";
+
+      const state = {
+        wonDays: {},
+        offsetMs: 0,
+        unlockAll: false,
+        cleanupFn: null
+      };
+
+      function loadWonDays() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            state.wonDays = {};
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          state.wonDays = parsed && typeof parsed === "object" ? parsed : {};
+        } catch (e) {
+          state.wonDays = {};
+        }
+      }
+
+      function saveWonDays() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.wonDays));
+        } catch (e) {
+          // Ignora errori di storage
+        }
+      }
+
+      function isDayWon(dayNum) {
+        return Boolean(state.wonDays[dayNum]);
+      }
+
+      function getNow() {
+        return new Date(Date.now() + state.offsetMs);
+      }
+
+      function getAdventYear(refDate) {
+        const y = refDate.getFullYear();
+        if (refDate.getMonth() === 11 && refDate.getDate() > 24) {
+          return y + 1;
+        }
+        return y;
+      }
+
+      function getMidnightForDay(dayNum, refDate) {
+        return new Date(getAdventYear(refDate), 11, dayNum, 0, 0, 0, 0);
+      }
+
+      function formatCountdown(msLeft) {
+        const totalSec = Math.max(0, Math.ceil(msLeft / 1000));
+        if (totalSec < 60) {
+          return `-${totalSec}s`;
+        }
+        const days = Math.floor(totalSec / 86400);
+        const hours = Math.floor((totalSec % 86400) / 3600);
+        const minutes = Math.floor((totalSec % 3600) / 60);
+        const seconds = totalSec % 60;
+
+        const hh = String(hours).padStart(2, "0");
+        const mm = String(minutes).padStart(2, "0");
+        const ss = String(seconds).padStart(2, "0");
+
+        if (days > 0) {
+          return `-${days}g ${hh}h ${mm}m ${ss}s`;
+        }
+        return `-${hh}h ${mm}m ${ss}s`;
+      }
+
+      function setStatusMessage(msg) {
+        const el = document.getElementById("status-message");
+        if (el) el.textContent = msg;
+      }
+
+      function updateClockReadout() {
+        const now = getNow();
+        const el = document.getElementById("clock-readout");
+        if (!el) return;
+
+        if (state.unlockAll) {
+          el.textContent = "Modalità Test: Tutte le 24 caselle sono sbloccate";
+          return;
+        }
+
+        const dStr = now.toLocaleDateString("it-IT", {
+          weekday: "short",
+          day: "numeric",
+          month: "long",
+          year: "numeric"
+        });
+        const tStr = now.toLocaleTimeString("it-IT", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+        el.textContent = `${state.offsetMs !== 0 ? "Simulazione" : "Data attiva"}: ${dStr} — ${tStr}`;
+      }
+
+      function renderCalendar() {
+        const grid = document.getElementById("advent-grid");
+        grid.innerHTML = "";
+        const now = getNow();
+
+        DAYS_CONFIG.forEach((item, idx) => {
+          const won = isDayWon(item.day);
+          const msLeft = getMidnightForDay(item.day, now).getTime() - now.getTime();
+          const unlocked = state.unlockAll || won || msLeft <= 0;
+          const icon = item.day === 24 ? "🌟" : DAY_ICONS[idx % DAY_ICONS.length];
+
+          const group = document.createElement("div");
+          group.className = "tile-group";
+
+          const timerEl = document.createElement("div");
+          timerEl.id = `timer-${item.day}`;
+
+          if (won) {
+            timerEl.className = "tile-timer is-won text-[10px] sm:text-xs";
+            timerEl.textContent = "VINTO!";
+          } else if (unlocked) {
+            timerEl.className = "tile-timer is-unlocked text-[10px] sm:text-xs";
+            timerEl.textContent = "SBLOCCATO";
+          } else {
+            timerEl.className = "tile-timer text-[10px] sm:text-xs";
+            timerEl.textContent = formatCountdown(msLeft);
+          }
+
+          const card = document.createElement("button");
+          card.type = "button";
+          card.id = `card-${item.day}`;
+
+          if (won) {
+            card.className = "tile-card is-won";
+            card.innerHTML = `
+              <span class="text-xs leading-none mb-0.5">${icon}</span>
+              <span class="handwritten-title text-2xl sm:text-3xl font-bold text-zinc-900 leading-none">${item.day}</span>
+              <span class="text-[11px] sm:text-xs font-bold text-zinc-700 mt-1">${item.day} Dic</span>
+              <span class="text-[11px] sm:text-xs font-bold text-emerald-800 mt-0.5">Vinto!</span>
+            `;
+            card.addEventListener("click", () => openDayModal(item.day));
+          } else if (unlocked) {
+            card.className = "tile-card is-playable";
+            card.innerHTML = `
+              <span class="text-xs leading-none mb-0.5">${icon}</span>
+              <span class="handwritten-title text-2xl sm:text-3xl font-bold text-zinc-900 leading-none">${item.day}</span>
+              <span class="text-[11px] sm:text-xs font-bold text-zinc-700 mt-1">${item.day} Dic</span>
+              <span class="text-[11px] sm:text-xs font-bold text-red-900 mt-0.5">Gioca</span>
+            `;
+            card.addEventListener("click", () => openDayModal(item.day));
+          } else {
+            card.className = "tile-card is-locked";
+            card.innerHTML = `
+              <span class="text-xs leading-none mb-0.5 opacity-60">${icon}</span>
+              <span class="handwritten-title text-2xl sm:text-3xl font-bold text-zinc-400 leading-none">${item.day}</span>
+              <span class="text-[11px] sm:text-xs font-semibold text-zinc-500 mt-1">${item.day} Dic</span>
+              <span class="text-[10px] sm:text-xs font-semibold text-zinc-500 mt-0.5">Bloccato</span>
+            `;
+            card.addEventListener("click", () => {
+              const curNow = getNow();
+              const curLeft = getMidnightForDay(item.day, curNow).getTime() - curNow.getTime();
+              setStatusMessage(`Giorno ${item.day} Dicembre bloccato: mancano ${formatCountdown(curLeft).slice(1)}.`);
+            });
+          }
+
+          group.appendChild(timerEl);
+          group.appendChild(card);
+          grid.appendChild(group);
+        });
+      }
+
+      function tick() {
+        updateClockReadout();
+        const now = getNow();
+        let anyUnlockedNow = false;
+
+        DAYS_CONFIG.forEach((item) => {
+          if (isDayWon(item.day) || state.unlockAll) return;
+          const msLeft = getMidnightForDay(item.day, now).getTime() - now.getTime();
+          const card = document.getElementById(`card-${item.day}`);
+          const timerEl = document.getElementById(`timer-${item.day}`);
+          if (!card || !timerEl) return;
+
+          if (msLeft <= 0 && card.classList.contains("is-locked")) {
+            anyUnlockedNow = true;
+          } else if (msLeft > 0) {
+            timerEl.textContent = formatCountdown(msLeft);
+          }
+        });
+
+        if (anyUnlockedNow) {
+          renderCalendar();
+          setStatusMessage("Un nuovo giorno di Dicembre si è sbloccato!");
+        }
+      }
+
+      function runCleanup() {
+        if (typeof state.cleanupFn === "function") {
+          try {
+            state.cleanupFn();
+          } catch (e) {
+            // Ignora errori in cleanup
+          }
+          state.cleanupFn = null;
+        }
+      }
+
+      function renderWonScreen(dayNum) {
+        runCleanup();
+        const cfg = DAYS_CONFIG.find((d) => d.day === dayNum);
+        const body = document.getElementById("modal-body");
+        document.getElementById("modal-title").textContent = "Vinto!";
+
+        body.innerHTML = `
+          <div class="w-full max-w-sm text-center py-5 px-3">
+            <div class="text-2xl mb-1">🎄✨🎄</div>
+            <div class="handwritten-title text-3xl font-bold text-emerald-800 mb-4">
+              Vinto!
+            </div>
+            <div class="border-2 border-zinc-900 rounded-lg bg-emerald-50 p-4">
+              <div class="text-sm font-bold text-zinc-700 mb-1">Parola robe:</div>
+              <div class="handwritten-title text-3xl font-bold text-zinc-900 tracking-wide">
+                ${cfg ? cfg.word : ""}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function markDayWon(dayNum) {
+        state.wonDays[dayNum] = true;
+        saveWonDays();
+        renderCalendar();
+        setStatusMessage(`Hai vinto la casella del ${dayNum} Dicembre!`);
+        renderWonScreen(dayNum);
+      }
+
+      function closeModal() {
+        runCleanup();
+        const backdrop = document.getElementById("modal-backdrop");
+        if (backdrop) {
+          backdrop.classList.add("hidden");
+          backdrop.classList.remove("flex");
+        }
+      }
+
+      function openDayModal(dayNum) {
+        runCleanup();
+        const cfg = DAYS_CONFIG.find((d) => d.day === dayNum);
+        if (!cfg) return;
+
+        const now = getNow();
+        const msLeft = getMidnightForDay(dayNum, now).getTime() - now.getTime();
+        const unlocked = state.unlockAll || isDayWon(dayNum) || msLeft <= 0;
+        if (!unlocked) return;
+
+        const backdrop = document.getElementById("modal-backdrop");
+        const dayLabel = document.getElementById("modal-day-label");
+        const titleEl = document.getElementById("modal-title");
+        const body = document.getElementById("modal-body");
+
+        dayLabel.textContent = `${dayNum} Dicembre`;
+        titleEl.textContent = cfg.title;
+        body.innerHTML = "";
+
+        backdrop.classList.remove("hidden");
+        backdrop.classList.add("flex");
+
+        if (isDayWon(dayNum)) {
+          renderWonScreen(dayNum);
+          return;
+        }
+
+        if (dayNum === 1) {
+          startBlackjackGame(body, dayNum);
+          return;
+        }
+
+        if (dayNum === 2) {
+          startBlockBlastGame(body, dayNum);
+          return;
+        }
+
+        if (dayNum === 3) {
+          startRapunzelTempleRun3D(body, dayNum);
+          return;
+        }
+
+        if (dayNum === 4) {
+          startInscryptionThreeBossesGame(body, dayNum);
+          return;
+        }
+
+        if (dayNum === 5) {
+          startEmzPixelArt50x50Game(body, dayNum);
+          return;
+        }
+
+        if (dayNum === 6) {
+          startSperanzaVivaGame(body, dayNum);
+          return;
+        }
+
+        startPlaceholderGame(body, dayNum, cfg);
+      }
+
+      // Gioco del 6 Dicembre: Speranza Viva (stile Fruit Ninja natalizio, senza contorno, senza timer, più lungo con 3 vite)
+      function startSperanzaVivaGame(container, dayNum) {
+        const W = 500;
+        const H = 310;
+        const GOAL_POINTS = 65;
+        const START_LIVES = 3;
+        const GRAVITY = 420;
+        const GOOD_ITEMS = ["🎁", "🔔", "🕯️", "⭐", "🎄", "🍪"];
+        const BOMB_ITEM = "💣";
+        const SNOW = Array.from({ length: 22 }, () => ({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: 1.2 + Math.random() * 1.8,
+          v: 14 + Math.random() * 20,
+          drift: (Math.random() - 0.5) * 10
+        }));
+
+        let animId = null;
+        let lastTime = 0;
+        let wonTriggered = false;
+        let gameOver = false;
+
+        let points = 0;
+        let lives = START_LIVES;
+        let elapsedPlay = 0;
+        let spawnTimer = 0.65;
+        let invulnTimer = 0;
+
+        let items = [];
+        let halves = [];
+        let slashTrail = [];
+        let isSlicing = false;
+        let lastPointer = null;
+        let statusText = "Niente timer! Raggiungi 65 punti evitando le bombe (hai 3 vite).";
+
+        function resetRound() {
+          points = 0;
+          lives = START_LIVES;
+          elapsedPlay = 0;
+          spawnTimer = 0.65;
+          invulnTimer = 0;
+          items = [];
+          halves = [];
+          slashTrail = [];
+          isSlicing = false;
+          lastPointer = null;
+          statusText = "Niente timer! Raggiungi 65 punti evitando le bombe (hai 3 vite).";
+          if (gameOver) {
+            gameOver = false;
+            syncHud();
+            lastTime = performance.now();
+            animId = requestAnimationFrame(loop);
+          } else {
+            syncHud();
+          }
+        }
+
+        function handleWin() {
+          if (wonTriggered) return;
+          wonTriggered = true;
+          points = GOAL_POINTS;
+          syncHud();
+          markDayWon(dayNum);
+        }
+
+        function syncHud() {
+          const ptsEl = container.querySelector("#sv-pts");
+          const livesEl = container.querySelector("#sv-lives");
+          const barEl = container.querySelector("#sv-bar");
+          const msgEl = container.querySelector("#sv-msg");
+          const retryBtn = container.querySelector("#sv-retry");
+
+          const pct = Math.min(100, Math.max(0, (points / GOAL_POINTS) * 100));
+          if (ptsEl) ptsEl.textContent = `${points} / ${GOAL_POINTS}`;
+          if (livesEl) livesEl.textContent = "♥".repeat(Math.max(0, lives)) || "0";
+          if (barEl) barEl.style.width = `${pct.toFixed(1)}%`;
+          if (msgEl) {
+            msgEl.textContent = statusText;
+            if (gameOver) {
+              msgEl.className = "border-2 border-red-900 rounded-lg bg-red-600 text-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold transition-colors";
+            } else {
+              msgEl.className = "border-2 border-zinc-900 rounded-lg bg-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-zinc-900 transition-colors";
+            }
+          }
+          if (retryBtn) {
+            if (gameOver) retryBtn.classList.remove("hidden");
+            else retryBtn.classList.add("hidden");
+          }
+        }
+
+        container.innerHTML = `
+          <div class="w-full max-w-lg flex flex-col gap-2.5 select-none">
+            <div class="border-2 border-zinc-900 rounded-xl bg-gradient-to-r from-red-50 via-amber-50 to-emerald-50 p-2.5 shadow-sm">
+              <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-zinc-900 mb-1.5">
+                <span>Punti: <span id="sv-pts" class="text-emerald-800">0 / ${GOAL_POINTS}</span></span>
+                <span>Vite: <span id="sv-lives" class="text-rose-700">♥♥♥</span></span>
+              </div>
+              <div class="w-full h-3 bg-white border-2 border-zinc-900 rounded-full overflow-hidden">
+                <div id="sv-bar" class="h-full bg-gradient-to-r from-red-500 via-amber-500 to-emerald-600 transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="border-2 border-zinc-900 rounded-xl overflow-hidden bg-slate-950 shadow-inner relative">
+              <canvas id="sv-canvas" class="w-full h-auto block touch-none cursor-crosshair"></canvas>
+              <div id="sv-lose-overlay" class="hidden absolute inset-0 bg-red-950/75 flex flex-col items-center justify-center p-4 text-center pointer-events-none">
+                <div class="handwritten-title text-4xl sm:text-5xl font-bold text-red-500 drop-shadow-[0_3px_10px_rgba(0,0,0,0.85)]">
+                  PERSO
+                </div>
+                <div class="text-xs sm:text-sm font-bold text-red-100 mt-1">
+                  Hai terminato le 3 vite!
+                </div>
+              </div>
+            </div>
+
+            <div id="sv-msg" class="border-2 border-zinc-900 rounded-lg bg-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-zinc-900 transition-colors">
+              ${statusText}
+            </div>
+
+            <div class="flex items-center justify-center gap-2">
+              <button type="button" id="sv-retry" class="sketch-btn sketch-btn-gold px-4 py-1.5 text-xs sm:text-sm font-bold hidden">
+                Riprova
+              </button>
+            </div>
+          </div>
+        `;
+
+        const canvas = container.querySelector("#sv-canvas");
+        const loseOverlay = container.querySelector("#sv-lose-overlay");
+        const ctx = canvas ? canvas.getContext("2d") : null;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (canvas) {
+          canvas.width = W * dpr;
+          canvas.height = H * dpr;
+        }
+
+        function toCanvasCoords(clientX, clientY) {
+          if (!canvas) return null;
+          const rect = canvas.getBoundingClientRect();
+          if (!rect.width || !rect.height) return null;
+          return {
+            x: ((clientX - rect.left) / rect.width) * W,
+            y: ((clientY - rect.top) / rect.height) * H
+          };
+        }
+
+        function segDistSq(px, py, x1, y1, x2, y2) {
+          const dx = x2 - x1;
+          const dy = y2 - y1;
+          const lenSq = dx * dx + dy * dy;
+          if (lenSq < 1e-6) {
+            const ex = px - x1;
+            const ey = py - y1;
+            return ex * ex + ey * ey;
+          }
+          let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+          t = Math.max(0, Math.min(1, t));
+          const projX = x1 + t * dx;
+          const projY = y1 + t * dy;
+          const distX = px - projX;
+          const distY = py - projY;
+          return distX * distX + distY * distY;
+        }
+
+        function spawnWave() {
+          const ramp = Math.min(1, elapsedPlay / 36);
+          const count = ramp < 0.25
+            ? (Math.random() < 0.7 ? 1 : 2)
+            : ramp < 0.65
+              ? (Math.random() < 0.5 ? 2 : 3)
+              : (Math.random() < 0.45 ? 2 : 3);
+
+          const bombChance = 0.2 + ramp * 0.16;
+
+          for (let i = 0; i < count; i++) {
+            const isBomb = Math.random() < bombChance;
+            const emoji = isBomb
+              ? BOMB_ITEM
+              : GOOD_ITEMS[Math.floor(Math.random() * GOOD_ITEMS.length)];
+
+            const x = 65 + Math.random() * (W - 130);
+            const y = H + 24 + i * 14;
+            const centerBias = ((W * 0.5 - x) / (W * 0.5)) * (55 + ramp * 40);
+            const vx = centerBias + (Math.random() - 0.5) * (75 + ramp * 55);
+            const vy = -(350 + ramp * 105 + Math.random() * 55);
+            const radius = isBomb ? 21 : 23;
+            const rotSpeed = (Math.random() - 0.5) * (3.2 + ramp * 2.2);
+
+            items.push({
+              emoji,
+              isBomb,
+              x,
+              y,
+              vx,
+              vy,
+              r: radius,
+              angle: (Math.random() - 0.5) * 0.4,
+              rotSpeed,
+              cut: false
+            });
+          }
+        }
+
+        function spawnHalves(item) {
+          for (const dir of [-1, 1]) {
+            halves.push({
+              emoji: item.emoji,
+              x: item.x + dir * 7,
+              y: item.y,
+              vx: item.vx + dir * (65 + Math.random() * 45),
+              vy: item.vy * 0.45 - 55,
+              r: item.r * 0.92,
+              angle: item.angle,
+              rotSpeed: dir * (4.2 + Math.random() * 2.5),
+              alpha: 1,
+              side: dir
+            });
+          }
+        }
+
+        function sliceAtSegment(p1, p2) {
+          if (gameOver || wonTriggered) return;
+
+          for (const item of items) {
+            if (item.cut) continue;
+            const hitRad = item.r + 7;
+            const dSq = segDistSq(item.x, item.y, p1.x, p1.y, p2.x, p2.y);
+            if (dSq <= hitRad * hitRad) {
+              item.cut = true;
+              spawnHalves(item);
+
+              if (item.isBomb) {
+                if (invulnTimer <= 0) {
+                  lives = Math.max(0, lives - 1);
+                  invulnTimer = 0.65;
+                  if (lives <= 0) {
+                    gameOver = true;
+                    statusText = `PERSO! Hai esaurito le 3 vite a ${points} punti. Premi Riprova.`;
+                    if (loseOverlay) loseOverlay.classList.remove("hidden");
+                  } else {
+                    statusText = `Bomba tagliata! Hai perso 1 vita (${lives} ${lives === 1 ? "vita rimasta" : "vite rimaste"}).`;
+                  }
+                  syncHud();
+                }
+              } else {
+                const gain = 2;
+                points = Math.min(GOAL_POINTS, points + gain);
+                statusText = `Tagliato ${item.emoji}! +${gain} punti.`;
+                if (points >= GOAL_POINTS) {
+                  handleWin();
+                  return;
+                }
+                syncHud();
+              }
+            }
+          }
+        }
+
+        function update(dt) {
+          for (const fl of SNOW) {
+            fl.y += fl.v * dt;
+            fl.x += fl.drift * dt;
+            if (fl.y > H + 4) {
+              fl.y = -4;
+              fl.x = Math.random() * W;
+            }
+            if (fl.x < -4) fl.x = W + 4;
+            if (fl.x > W + 4) fl.x = -4;
+          }
+
+          if (gameOver || wonTriggered) return;
+
+          elapsedPlay += dt;
+          if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+
+          const ramp = Math.min(1, elapsedPlay / 36);
+          spawnTimer -= dt;
+          if (spawnTimer <= 0) {
+            spawnWave();
+            spawnTimer = Math.max(0.68, 1.38 - ramp * 0.62) + Math.random() * 0.22;
+          }
+
+          for (let i = items.length - 1; i >= 0; i--) {
+            const it = items[i];
+            it.x += it.vx * dt;
+            it.y += it.vy * dt;
+            it.vy += GRAVITY * dt;
+            it.angle += it.rotSpeed * dt;
+
+            if (it.x < 28) {
+              it.x = 28;
+              it.vx = Math.abs(it.vx) * 0.75;
+            } else if (it.x > W - 28) {
+              it.x = W - 28;
+              it.vx = -Math.abs(it.vx) * 0.75;
+            }
+
+            if (it.cut || (it.vy > 0 && it.y > H + 45)) {
+              items.splice(i, 1);
+            }
+          }
+
+          for (let i = halves.length - 1; i >= 0; i--) {
+            const h = halves[i];
+            h.x += h.vx * dt;
+            h.y += h.vy * dt;
+            h.vy += GRAVITY * 1.15 * dt;
+            h.angle += h.rotSpeed * dt;
+            h.alpha -= dt * 1.5;
+            if (h.alpha <= 0 || h.y > H + 60) {
+              halves.splice(i, 1);
+            }
+          }
+
+          for (let i = slashTrail.length - 1; i >= 0; i--) {
+            slashTrail[i].age += dt;
+            if (slashTrail[i].age > 0.16) {
+              slashTrail.splice(i, 1);
+            }
+          }
+        }
+
+        function draw() {
+          ctx.save();
+          ctx.scale(dpr, dpr);
+
+          const grad = ctx.createLinearGradient(0, 0, 0, H);
+          grad.addColorStop(0, "#090d1e");
+          grad.addColorStop(0.55, "#171336");
+          grad.addColorStop(1, "#2a1228");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+
+          ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+          for (const fl of SNOW) {
+            ctx.beginPath();
+            ctx.arc(fl.x, fl.y, fl.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (invulnTimer > 0) {
+            ctx.fillStyle = "rgba(244, 63, 94, 0.18)";
+            ctx.fillRect(0, 0, W, H);
+          }
+
+          for (const it of items) {
+            ctx.save();
+            ctx.globalAlpha = 1;
+            ctx.translate(it.x, it.y);
+            ctx.rotate(it.angle);
+            ctx.font = `${Math.round(it.r * 1.75)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(it.emoji, 0, 1);
+            ctx.restore();
+          }
+
+          for (const h of halves) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, h.alpha));
+            ctx.translate(h.x, h.y);
+            ctx.rotate(h.angle);
+            ctx.beginPath();
+            if (h.side < 0) {
+              ctx.rect(-h.r * 1.4, -h.r * 1.4, h.r * 1.4, h.r * 2.8);
+            } else {
+              ctx.rect(0, -h.r * 1.4, h.r * 1.4, h.r * 2.8);
+            }
+            ctx.clip();
+            ctx.font = `${Math.round(h.r * 1.75)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(h.emoji, 0, 1);
+            ctx.restore();
+          }
+
+          if (slashTrail.length > 1) {
+            for (let i = 1; i < slashTrail.length; i++) {
+              const prev = slashTrail[i - 1];
+              const cur = slashTrail[i];
+              const lifeRatio = Math.max(0, 1 - cur.age / 0.16);
+              ctx.save();
+              ctx.globalAlpha = lifeRatio * 0.9;
+              ctx.strokeStyle = "#fef08a";
+              ctx.lineWidth = Math.max(2, lifeRatio * 8);
+              ctx.lineCap = "round";
+              ctx.beginPath();
+              ctx.moveTo(prev.x, prev.y);
+              ctx.lineTo(cur.x, cur.y);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+
+          ctx.restore();
+        }
+
+        const onPointerDown = (e) => {
+          if (gameOver || wonTriggered) return;
+          e.preventDefault();
+          const pt = toCanvasCoords(e.clientX, e.clientY);
+          if (!pt) return;
+          isSlicing = true;
+          lastPointer = pt;
+          slashTrail.push({ x: pt.x, y: pt.y, age: 0 });
+        };
+
+        const onPointerMove = (e) => {
+          if (!isSlicing || gameOver || wonTriggered) return;
+          const pt = toCanvasCoords(e.clientX, e.clientY);
+          if (!pt) return;
+          if (lastPointer) {
+            sliceAtSegment(lastPointer, pt);
+          }
+          lastPointer = pt;
+          slashTrail.push({ x: pt.x, y: pt.y, age: 0 });
+        };
+
+        const onPointerUp = () => {
+          isSlicing = false;
+          lastPointer = null;
+        };
+
+        const retryBtn = container.querySelector("#sv-retry");
+        const onRetry = () => {
+          if (loseOverlay) loseOverlay.classList.add("hidden");
+          resetRound();
+        };
+
+        canvas.addEventListener("pointerdown", onPointerDown);
+        window.addEventListener("pointermove", onPointerMove);
+        window.addEventListener("pointerup", onPointerUp);
+        retryBtn.addEventListener("click", onRetry);
+
+        function loop(nowMs) {
+          if (wonTriggered || gameOver) return;
+          if (!lastTime) lastTime = nowMs;
+          const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastTime) / 1000));
+          lastTime = nowMs;
+
+          update(dt);
+          draw();
+
+          if (!wonTriggered && !gameOver) {
+            animId = requestAnimationFrame(loop);
+          }
+        }
+
+        syncHud();
+        draw();
+        lastTime = performance.now();
+        animId = requestAnimationFrame(loop);
+
+        state.cleanupFn = () => {
+          wonTriggered = true;
+          gameOver = true;
+          isSlicing = false;
+          if (animId) cancelAnimationFrame(animId);
+          canvas.removeEventListener("pointerdown", onPointerDown);
+          window.removeEventListener("pointermove", onPointerMove);
+          window.removeEventListener("pointerup", onPointerUp);
+          retryBtn.removeEventListener("click", onRetry);
+        };
+      }
+
+      // Gioco del 5 Dicembre: Pixel Art 64x64 interattiva a tema Emz -> parola "Ems"
+      function startEmzPixelArt50x50Game(container, dayNum) {
+        const SIZE = 64;
+        const WIN_PCT = 100;
+        const EMPTY = "#ffffff";
+
+        const PALETTE = [
+          { name: "Bianco (Gomma)", hex: "#ffffff", textDark: true, eraser: true },
+          { name: "Nero", hex: "#18181b", textDark: false },
+          { name: "Benda Beige", hex: "#f3e2cf", textDark: true },
+          { name: "Pelle Lilla", hex: "#d8b4fe", textDark: true },
+          { name: "Unghia Lilla", hex: "#a855f7", textDark: false },
+          { name: "Occhio Giallo", hex: "#fef08a", textDark: true },
+          { name: "Lingua Azzurra", hex: "#22d3ee", textDark: true },
+          { name: "Rosa Fluo", hex: "#ec4899", textDark: false },
+          { name: "Viola Scuro", hex: "#581c87", textDark: false },
+          { name: "Viola Sfondo", hex: "#86198f", textDark: false },
+          { name: "Magenta Neon", hex: "#c026d3", textDark: false }
+        ];
+
+        function buildEmzTargetGrid() {
+          const grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(EMPTY));
+
+          function inBounds(r, c) {
+            return r >= 0 && r < SIZE && c >= 0 && c < SIZE;
+          }
+
+          function fillRect(r0, c0, r1, c1, color) {
+            const startR = Math.max(0, Math.floor(r0));
+            const endR = Math.min(SIZE - 1, Math.ceil(r1));
+            const startC = Math.max(0, Math.floor(c0));
+            const endC = Math.min(SIZE - 1, Math.ceil(c1));
+            for (let r = startR; r <= endR; r++) {
+              for (let c = startC; c <= endC; c++) {
+                if (inBounds(r, c)) {
+                  grid[r][c] = color;
+                }
+              }
+            }
+          }
+
+          function fillTri(x1, y1, x2, y2, x3, y3, color) {
+            const minX = Math.max(0, Math.floor(Math.min(x1, x2, x3)));
+            const maxX = Math.min(SIZE - 1, Math.ceil(Math.max(x1, x2, x3)));
+            const minY = Math.max(0, Math.floor(Math.min(y1, y2, y3)));
+            const maxY = Math.min(SIZE - 1, Math.ceil(Math.max(y1, y2, y3)));
+            const area = (x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1);
+            if (Math.abs(area) < 1e-6) return;
+
+            for (let r = minY; r <= maxY; r++) {
+              for (let c = minX; c <= maxX; c++) {
+                const w1 = ((x2 - c) * (y3 - r) - (x3 - c) * (y2 - r)) / area;
+                const w2 = ((x3 - c) * (y1 - r) - (x1 - c) * (y3 - r)) / area;
+                const w3 = 1 - w1 - w2;
+                if (w1 >= -0.02 && w2 >= -0.02 && w3 >= -0.02) {
+                  grid[r][c] = color;
+                }
+              }
+            }
+          }
+
+          function fillThickLine(x0, y0, x1, y1, thickness, color) {
+            const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 3 + 1;
+            const rad = thickness / 2;
+            for (let i = 0; i <= steps; i++) {
+              const t = steps === 0 ? 0 : i / steps;
+              const cx = x0 + (x1 - x0) * t;
+              const cy = y0 + (y1 - y0) * t;
+              const rMin = Math.max(0, Math.floor(cy - rad));
+              const rMax = Math.min(SIZE - 1, Math.ceil(cy + rad));
+              const cMin = Math.max(0, Math.floor(cx - rad));
+              const cMax = Math.min(SIZE - 1, Math.ceil(cx + rad));
+              for (let r = rMin; r <= rMax; r++) {
+                for (let c = cMin; c <= cMax; c++) {
+                  const dx = c - cx;
+                  const dy = r - cy;
+                  if (dx * dx + dy * dy <= rad * rad) {
+                    grid[r][c] = color;
+                  }
+                }
+              }
+            }
+          }
+
+          function fillEllipse(cx, cy, rx, ry, color) {
+            const rMin = Math.max(0, Math.floor(cy - ry - 1));
+            const rMax = Math.min(SIZE - 1, Math.ceil(cy + ry + 1));
+            const cMin = Math.max(0, Math.floor(cx - rx - 1));
+            const cMax = Math.min(SIZE - 1, Math.ceil(cx + rx + 1));
+            for (let r = rMin; r <= rMax; r++) {
+              for (let c = cMin; c <= cMax; c++) {
+                const dx = (c - cx) / rx;
+                const dy = (r - cy) / ry;
+                if (dx * dx + dy * dy <= 1) {
+                  grid[r][c] = color;
+                }
+              }
+            }
+          }
+
+          function strokeEllipse(cx, cy, rx, ry, thickness, color) {
+            const rMin = Math.max(0, Math.floor(cy - ry - thickness - 1));
+            const rMax = Math.min(SIZE - 1, Math.ceil(cy + ry + thickness + 1));
+            const cMin = Math.max(0, Math.floor(cx - rx - thickness - 1));
+            const cMax = Math.min(SIZE - 1, Math.ceil(cx + rx + thickness + 1));
+            for (let r = rMin; r <= rMax; r++) {
+              for (let c = cMin; c <= cMax; c++) {
+                const dx = (c - cx) / rx;
+                const dy = (r - cy) / ry;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                const band = thickness / Math.max(0.5, Math.min(rx, ry));
+                if (Math.abs(dist - 1) <= band * 0.65) {
+                  grid[r][c] = color;
+                }
+              }
+            }
+          }
+
+          fillRect(0, 0, SIZE - 1, SIZE - 1, "#86198f");
+          fillRect(0, 50, SIZE - 1, SIZE - 1, "#c026d3");
+          fillTri(28, 0, 53, 0, 32, 28, "#581c87");
+          fillTri(32, 23, 54, 20, 36, 46, "#581c87");
+
+          fillThickLine(53.0, 0, 46.5, 5.8, 1.7, "#18181b");
+          fillThickLine(46.5, 5.8, 58.2, 7.0, 1.7, "#18181b");
+          fillThickLine(58.2, 7.0, 49.2, 19.8, 1.9, "#18181b");
+          fillThickLine(49.2, 19.8, 55.6, 23.6, 1.9, "#18181b");
+          fillThickLine(55.6, 23.6, 53.0, 40.2, 2.0, "#18181b");
+          fillThickLine(53.0, 40.2, 46.5, 55.6, 2.0, "#18181b");
+          fillThickLine(46.5, 55.6, 36.5, 63.5, 2.0, "#18181b");
+
+          fillEllipse(3.2, 53.0, 7.0, 7.9, "#18181b");
+          fillEllipse(3.2, 53.0, 5.1, 6.0, "#ec4899");
+          fillEllipse(3.2, 53.0, 2.4, 2.8, "#18181b");
+
+          fillEllipse(36.5, 50.5, 7.4, 8.3, "#18181b");
+          fillEllipse(36.5, 50.5, 5.5, 6.4, "#ec4899");
+          fillEllipse(36.5, 50.5, 2.5, 2.9, "#18181b");
+
+          fillEllipse(17.2, 28.8, 18.6, 27.5, "#18181b");
+          fillEllipse(16.9, 28.8, 17.2, 26.0, "#d8b4fe");
+
+          fillTri(0, 0, 15.5, 0, 0, 9.0, "#581c87");
+          fillThickLine(0, 8.3, 14.7, 0.6, 1.4, "#18181b");
+
+          fillTri(-2, 1.9, 31.4, -1.2, 35.2, 14.7, "#f3e2cf");
+          fillTri(-2, 1.9, 35.2, 14.7, -2, 17.3, "#f3e2cf");
+          fillThickLine(-2, 17.3, 35.2, 14.7, 1.45, "#18181b");
+          fillThickLine(19.8, 2.3, 18.5, 5.9, 0.85, "#18181b");
+          fillThickLine(22.4, 2.8, 21.1, 6.1, 0.85, "#18181b");
+
+          fillRect(0, 17.3, 35.2, 26.2, "#d8b4fe");
+
+          strokeEllipse(9.6, 23.7, 6.1, 3.6, 1.6, "#18181b");
+          fillRect(3.2, 24.1, 16.0, 29.5, "#d8b4fe");
+
+          fillEllipse(26.2, 22.0, 4.6, 4.8, "#18181b");
+          fillEllipse(26.2, 22.0, 3.6, 4.0, "#fef08a");
+          fillRect(25.7, 18.5, 26.7, 25.5, "#18181b");
+          fillTri(21.5, 19.4, 18.2, 18.2, 21.0, 21.5, "#18181b");
+          fillTri(20.7, 23.3, 17.6, 24.6, 21.7, 25.1, "#18181b");
+          fillTri(23.0, 26.1, 22.3, 29.2, 25.1, 26.9, "#18181b");
+          fillTri(30.4, 19.4, 33.8, 18.4, 31.2, 21.5, "#18181b");
+          fillTri(31.0, 23.3, 34.3, 24.6, 30.2, 25.3, "#18181b");
+          fillTri(28.4, 26.1, 29.7, 29.2, 26.9, 26.9, "#18181b");
+          fillThickLine(23.8, 24.1, 24.7, 22.8, 0.7, "#18181b");
+          fillThickLine(24.6, 24.7, 25.3, 23.7, 0.7, "#18181b");
+
+          fillTri(-2, 27.5, 33.9, 25.0, 36.1, 41.6, "#f3e2cf");
+          fillTri(-2, 27.5, 36.1, 41.6, -2, 44.2, "#f3e2cf");
+          fillThickLine(-2, 27.5, 33.9, 25.0, 1.45, "#18181b");
+          fillThickLine(-2, 44.2, 36.1, 41.6, 1.5, "#18181b");
+          fillEllipse(10.9, 43.0, 2.9, 1.8, "#d8b4fe");
+          strokeEllipse(10.9, 43.0, 2.9, 1.8, 0.9, "#18181b");
+          fillRect(7.7, 39.9, 14.1, 42.5, "#f3e2cf");
+
+          fillRect(2.6, 44.2, 33.9, 54.4, "#d8b4fe");
+          fillRect(5.1, 53.8, 30.7, 59.5, "#18181b");
+          fillRect(12.8, 58.2, 35.2, 63.9, "#ec4899");
+          fillThickLine(12.2, 57.8, 35.2, 57.8, 1.25, "#18181b");
+          fillThickLine(12.2, 57.8, 12.2, 63.9, 1.25, "#18181b");
+          fillEllipse(9.2, 62.5, 3.6, 2.8, "#ffffff");
+          strokeEllipse(9.2, 62.5, 3.6, 2.8, 0.95, "#18181b");
+
+          fillRect(0, 18.5, 6.1, 27.1, "#d8b4fe");
+          strokeEllipse(2.8, 22.8, 4.1, 4.3, 1.25, "#18181b");
+          fillRect(0.8, 19.4, 4.6, 22.8, "#a855f7");
+          fillTri(3.3, 21.0, 4.9, 20.5, 4.9, 21.8, "#d8b4fe");
+
+          fillRect(0, 27.5, 6.6, 36.5, "#d8b4fe");
+          strokeEllipse(3.1, 32.0, 4.3, 4.5, 1.25, "#18181b");
+          fillRect(1.0, 28.7, 4.9, 32.0, "#a855f7");
+
+          fillTri(18.5, 49.3, 35.8, 48.0, 37.1, 60.8, "#22d3ee");
+          fillTri(18.5, 49.3, 37.1, 60.8, 22.4, 63.4, "#22d3ee");
+          fillThickLine(18.2, 49.3, 35.8, 48.0, 1.45, "#18181b");
+          fillThickLine(35.8, 48.0, 37.1, 60.8, 1.45, "#18181b");
+          fillThickLine(37.1, 60.8, 22.4, 63.4, 1.45, "#18181b");
+          fillThickLine(18.2, 49.3, 22.4, 63.4, 1.45, "#18181b");
+          fillThickLine(28.4, 59.9, 27.6, 62.2, 0.7, "#18181b");
+          fillThickLine(30.7, 59.4, 30.1, 61.7, 0.7, "#18181b");
+
+          return grid;
+        }
+
+        const targetGrid = buildEmzTargetGrid();
+
+        function createBlankUserGrid() {
+          return Array.from({ length: SIZE }, () => Array(SIZE).fill(EMPTY));
+        }
+
+        let userGrid = createBlankUserGrid();
+        let selectedColor = PALETTE[5].hex;
+        let isPainting = false;
+        let isPanning = false;
+        let panMode = false;
+        let panStart = { x: 0, y: 0, scrollLeft: 0, scrollTop: 0 };
+        const ZOOM_LEVELS = [1, 1.5, 2, 3];
+        let zoomIndex = 0;
+        let wonTriggered = false;
+        let statusText = "Clicca o trascina per colorare • Usa 'Sposta' o tasto destro per navigare nello zoom.";
+
+        function computeMatchStats() {
+          const totalCells = SIZE * SIZE;
+          let matchedCells = 0;
+          let remainingSelectedColorCells = 0;
+
+          for (let r = 0; r < SIZE; r++) {
+            for (let c = 0; c < SIZE; c++) {
+              const tCol = targetGrid[r][c];
+              const uCol = userGrid[r][c];
+              if (uCol === tCol) {
+                matchedCells += 1;
+              }
+              if (selectedColor !== EMPTY && tCol === selectedColor && uCol !== selectedColor) {
+                remainingSelectedColorCells += 1;
+              }
+            }
+          }
+
+          const overallPct = Math.round((matchedCells / totalCells) * 100);
+          const isComplete = matchedCells === totalCells;
+          return { overallPct, isComplete, remainingSelectedColorCells };
+        }
+
+        function checkWinCondition() {
+          if (wonTriggered) return;
+          const { isComplete } = computeMatchStats();
+          if (isComplete) {
+            wonTriggered = true;
+            markDayWon(dayNum);
+          }
+        }
+
+        function paintCell(r, c, colorOverride = null) {
+          if (wonTriggered) return;
+          if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return;
+          const nextCol = colorOverride || selectedColor;
+          if (userGrid[r][c] === nextCol) return;
+
+          userGrid[r][c] = nextCol;
+          updateSingleCellDom(r, c);
+          syncStatsUi();
+          checkWinCondition();
+        }
+
+        function clearCanvas() {
+          if (wonTriggered) return;
+          userGrid = createBlankUserGrid();
+          statusText = "Griglia 64x64 azzerata. Completa tutti i blocchi (100%) per sbloccare la parola!";
+          renderGridCells();
+          syncStatsUi();
+        }
+
+        function updateSingleCellDom(r, c) {
+          const cellEl = container.querySelector(`[data-r="${r}"][data-c="${c}"]`);
+          if (!cellEl) return;
+          const uCol = userGrid[r][c];
+          const tCol = targetGrid[r][c];
+          const needsSelectedColor = selectedColor !== EMPTY && tCol === selectedColor && uCol !== selectedColor;
+
+          cellEl.classList.toggle("is-highlighted", needsSelectedColor);
+
+          if (uCol !== EMPTY) {
+            cellEl.style.backgroundColor = uCol;
+            cellEl.style.opacity = "1";
+          } else if (needsSelectedColor) {
+            cellEl.style.backgroundColor = selectedColor;
+            cellEl.style.opacity = "0.9";
+          } else {
+            cellEl.style.backgroundColor = EMPTY;
+            cellEl.style.opacity = "1";
+          }
+        }
+
+        function renderGridCells() {
+          for (let r = 0; r < SIZE; r++) {
+            for (let c = 0; c < SIZE; c++) {
+              updateSingleCellDom(r, c);
+            }
+          }
+        }
+
+        function syncStatsUi() {
+          const { overallPct, isComplete, remainingSelectedColorCells } = computeMatchStats();
+          const pctTxt = container.querySelector("#px-pct-txt");
+          const pctBar = container.querySelector("#px-pct-bar");
+          const statusEl = container.querySelector("#px-status-txt");
+          const shownPct = isComplete ? 100 : Math.min(99, overallPct);
+          if (pctTxt) pctTxt.textContent = `${shownPct}% / ${WIN_PCT}%`;
+          if (pctBar) pctBar.style.width = `${shownPct}%`;
+          if (statusEl) {
+            if (selectedColor === EMPTY) {
+              statusEl.textContent = `Gomma attiva • Completamento totale richiesto: ${WIN_PCT}%.`;
+            } else {
+              statusEl.textContent = `Blocchi evidenziati da colorare per questo colore: ${remainingSelectedColorCells} • Completa tutto (100%).`;
+            }
+          }
+        }
+
+        function getCellFromPointerEvent(e) {
+          const gridEl = container.querySelector("#px-grid");
+          if (!gridEl) return null;
+          const rect = gridEl.getBoundingClientRect();
+          if (!rect.width || !rect.height) return null;
+          const relX = (e.clientX - rect.left) / rect.width;
+          const relY = (e.clientY - rect.top) / rect.height;
+          if (relX < 0 || relX >= 1 || relY < 0 || relY >= 1) return null;
+          const col = Math.min(SIZE - 1, Math.max(0, Math.floor(relX * SIZE)));
+          const row = Math.min(SIZE - 1, Math.max(0, Math.floor(relY * SIZE)));
+          return { r: row, c: col };
+        }
+
+        const paletteHtml = PALETTE.map((sw, idx) => {
+          const isSel = sw.hex === selectedColor;
+          return `
+            <button
+              type="button"
+              data-idx="${idx}"
+              title="${sw.name}"
+              class="px-swatch w-7 h-7 sm:w-8 sm:h-8 rounded-md border-2 ${isSel ? "border-zinc-950 ring-2 ring-amber-500 scale-110" : "border-zinc-700 hover:scale-105"} transition flex items-center justify-center text-[10px] font-bold shadow-sm ${sw.textDark ? "text-zinc-900" : "text-white"}"
+              style="background-color: ${sw.hex};"
+            >
+              ${sw.eraser ? "✕" : ""}
+            </button>
+          `;
+        }).join("");
+
+        let cellsHtml = "";
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            cellsHtml += `<div data-r="${r}" data-c="${c}" class="px-cell w-full h-full"></div>`;
+          }
+        }
+
+        container.innerHTML = `
+          <div class="w-full max-w-lg flex flex-col gap-2.5 select-none">
+            <div class="border-2 border-zinc-900 rounded-xl bg-amber-50 p-2.5 shadow-sm">
+              <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-zinc-900 mb-1.5">
+                <span>Pixel Art Emz 64x64</span>
+                <span>Completamento: <span id="px-pct-txt" class="text-purple-900">0% / ${WIN_PCT}%</span></span>
+              </div>
+              <div class="w-full h-3 bg-white border-2 border-zinc-900 rounded-full overflow-hidden">
+                <div id="px-pct-bar" class="h-full bg-gradient-to-r from-fuchsia-600 to-purple-600 transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div id="px-stage" class="px-stage-shell rounded-xl p-3 overflow-auto max-h-[360px] flex items-start justify-start">
+              <div id="px-zoom-spacer" class="m-auto flex items-center justify-center p-2">
+                <div
+                  id="px-grid"
+                  class="px-board-grid aspect-square w-[310px] h-[310px] sm:w-[336px] sm:h-[336px] grid touch-none"
+                  style="grid-template-columns: repeat(${SIZE}, minmax(0, 1fr)); grid-template-rows: repeat(${SIZE}, minmax(0, 1fr));"
+                >
+                  ${cellsHtml}
+                </div>
+              </div>
+            </div>
+
+            <div id="px-status-txt" class="border-2 border-zinc-900 rounded-lg bg-white px-3 py-1.5 text-center text-xs font-bold text-zinc-800">
+              ${statusText}
+            </div>
+
+            <div class="border-2 border-zinc-900 rounded-xl bg-amber-50/75 p-2.5 flex flex-col gap-2">
+              <div class="flex flex-wrap items-center justify-center gap-1.5">
+                ${paletteHtml}
+              </div>
+
+              <div class="flex flex-wrap items-center justify-center gap-1.5">
+                <button type="button" id="px-pan-btn" class="sketch-btn px-2.5 py-1 text-xs font-bold">
+                  ✋ Sposta: OFF
+                </button>
+                <button type="button" id="px-zoom-btn" class="sketch-btn px-2.5 py-1 text-xs font-bold">
+                  🔍 Zoom: 1x
+                </button>
+                <button type="button" id="px-clear-btn" class="sketch-btn px-2.5 py-1 text-xs font-bold text-rose-900">
+                  🗑 Pulisci
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const stageEl = container.querySelector("#px-stage");
+        const zoomSpacerEl = container.querySelector("#px-zoom-spacer");
+        const gridEl = container.querySelector("#px-grid");
+        const baseGridSize = window.innerWidth >= 640 ? 336 : 310;
+
+        function applyZoomLayout() {
+          const zoom = ZOOM_LEVELS[zoomIndex];
+          const scaledSize = Math.round(baseGridSize * zoom);
+          gridEl.style.width = `${scaledSize}px`;
+          gridEl.style.height = `${scaledSize}px`;
+          zoomSpacerEl.style.minWidth = `${scaledSize + 16}px`;
+          zoomSpacerEl.style.minHeight = `${scaledSize + 16}px`;
+          if (zoomBtn) {
+            zoomBtn.textContent = `🔍 Zoom: ${zoom}x`;
+          }
+        }
+
+        function startPanning(e) {
+          isPanning = true;
+          panStart = {
+            x: e.clientX,
+            y: e.clientY,
+            scrollLeft: stageEl.scrollLeft,
+            scrollTop: stageEl.scrollTop
+          };
+          stageEl.style.cursor = "grabbing";
+        }
+
+        container.querySelectorAll(".px-swatch").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = parseInt(btn.getAttribute("data-idx"), 10);
+            const entry = PALETTE[idx];
+            if (!entry) return;
+            selectedColor = entry.hex;
+            container.querySelectorAll(".px-swatch").forEach((sw, i) => {
+              if (i === idx) {
+                sw.className = `px-swatch w-7 h-7 sm:w-8 sm:h-8 rounded border-2 border-zinc-950 ring-2 ring-amber-500 scale-110 transition flex items-center justify-center text-[10px] font-bold ${PALETTE[i].textDark ? "text-zinc-900" : "text-white"}`;
+              } else {
+                sw.className = `px-swatch w-7 h-7 sm:w-8 sm:h-8 rounded border-2 border-zinc-700 hover:scale-105 transition flex items-center justify-center text-[10px] font-bold ${PALETTE[i].textDark ? "text-zinc-900" : "text-white"}`;
+              }
+            });
+            renderGridCells();
+            syncStatsUi();
+          });
+        });
+
+        const onPointerDown = (e) => {
+          if (wonTriggered) return;
+          if (panMode || e.button === 2 || e.button === 1) {
+            e.preventDefault();
+            startPanning(e);
+            return;
+          }
+          e.preventDefault();
+          const pos = getCellFromPointerEvent(e);
+          if (!pos) return;
+          isPainting = true;
+          paintCell(pos.r, pos.c);
+        };
+
+        const onStagePointerDown = (e) => {
+          if (wonTriggered) return;
+          if (panMode || e.button === 2 || e.button === 1 || e.target === stageEl || e.target === zoomSpacerEl) {
+            if (panMode || e.button === 2 || e.button === 1) {
+              e.preventDefault();
+            }
+            startPanning(e);
+          }
+        };
+
+        const onContextMenu = (e) => {
+          e.preventDefault();
+        };
+
+        const onPointerMove = (e) => {
+          if (wonTriggered) return;
+          if (isPanning) {
+            const dx = e.clientX - panStart.x;
+            const dy = e.clientY - panStart.y;
+            stageEl.scrollLeft = panStart.scrollLeft - dx;
+            stageEl.scrollTop = panStart.scrollTop - dy;
+            return;
+          }
+          if (!isPainting) return;
+          const pos = getCellFromPointerEvent(e);
+          if (pos) {
+            paintCell(pos.r, pos.c);
+          }
+        };
+
+        const onPointerUp = () => {
+          isPainting = false;
+          if (isPanning) {
+            isPanning = false;
+            stageEl.style.cursor = panMode ? "grab" : "";
+          }
+        };
+
+        const panBtn = container.querySelector("#px-pan-btn");
+        const onPanClick = () => {
+          panMode = !panMode;
+          panBtn.textContent = panMode ? "✋ Sposta: ON" : "✋ Sposta: OFF";
+          panBtn.classList.toggle("sketch-btn-gold", panMode);
+          stageEl.style.cursor = panMode ? "grab" : "";
+        };
+
+        const zoomBtn = container.querySelector("#px-zoom-btn");
+        const onZoomClick = () => {
+          const prevZoom = ZOOM_LEVELS[zoomIndex];
+          const centerRatioX = (stageEl.scrollLeft + stageEl.clientWidth / 2) / Math.max(1, stageEl.scrollWidth);
+          const centerRatioY = (stageEl.scrollTop + stageEl.clientHeight / 2) / Math.max(1, stageEl.scrollHeight);
+
+          zoomIndex = (zoomIndex + 1) % ZOOM_LEVELS.length;
+          applyZoomLayout();
+
+          requestAnimationFrame(() => {
+            if (ZOOM_LEVELS[zoomIndex] > 1) {
+              stageEl.scrollLeft = Math.max(0, centerRatioX * stageEl.scrollWidth - stageEl.clientWidth / 2);
+              stageEl.scrollTop = Math.max(0, centerRatioY * stageEl.scrollHeight - stageEl.clientHeight / 2);
+            } else if (prevZoom > 1) {
+              stageEl.scrollLeft = 0;
+              stageEl.scrollTop = 0;
+            }
+          });
+        };
+
+        const clearBtn = container.querySelector("#px-clear-btn");
+        const onClearClick = () => clearCanvas();
+
+        gridEl.addEventListener("pointerdown", onPointerDown);
+        stageEl.addEventListener("pointerdown", onStagePointerDown);
+        stageEl.addEventListener("contextmenu", onContextMenu);
+        window.addEventListener("pointermove", onPointerMove);
+        window.addEventListener("pointerup", onPointerUp);
+        panBtn.addEventListener("click", onPanClick);
+        zoomBtn.addEventListener("click", onZoomClick);
+        clearBtn.addEventListener("click", onClearClick);
+
+        applyZoomLayout();
+        renderGridCells();
+        syncStatsUi();
+
+        state.cleanupFn = () => {
+          wonTriggered = true;
+          isPainting = false;
+          isPanning = false;
+          gridEl.removeEventListener("pointerdown", onPointerDown);
+          stageEl.removeEventListener("pointerdown", onStagePointerDown);
+          stageEl.removeEventListener("contextmenu", onContextMenu);
+          window.removeEventListener("pointermove", onPointerMove);
+          window.removeEventListener("pointerup", onPointerUp);
+          panBtn.removeEventListener("click", onPanClick);
+          zoomBtn.removeEventListener("click", onZoomClick);
+          clearBtn.removeEventListener("click", onClearClick);
+        };
+      }
+
+      // Gioco del 4 Dicembre: Stile Inscryption con 3 Boss -> parola "Capybara"
+      function startInscryptionThreeBossesGame(container, dayNum) {
+        const BOSSES = [
+          {
+            name: "Il Prospettore d'Ombra",
+            intentText: "Evoca ombre leggere all'inizio dello scontro",
+            summonName: "Ombra Errante",
+            summonAtk: 1,
+            summonHp: 2,
+            initialCount: 2
+          },
+          {
+            name: "Il Pescatore della Nebbia",
+            intentText: "Schiera creature della nebbia lungo il fiume",
+            summonName: "Lucciola Abissale",
+            summonAtk: 2,
+            summonHp: 2,
+            initialCount: 2
+          },
+          {
+            name: "Il Guardiano della Cabina",
+            intentText: "Difende la cabina con spettri antichi",
+            summonName: "Spettro Antico",
+            summonAtk: 2,
+            summonHp: 3,
+            initialCount: 3
+          }
+        ];
+
+        const CARD_POOL = [
+          { name: "Scoiattolo",       cost: 0, atk: 0, hp: 1, sigil: "Sacrificio facile" },
+          { name: "Lupo Grigio",      cost: 1, atk: 3, hp: 2, sigil: "Morso feroce" },
+          { name: "Orso di Pietra",   cost: 2, atk: 4, hp: 5, sigil: "Scudo roccioso" },
+          { name: "Corvo d'Ossa",     cost: 1, atk: 2, hp: 2, sigil: "Assalto rapido" },
+          { name: "Cinghiale",        cost: 2, atk: 4, hp: 3, sigil: "Carica" },
+          { name: "Cervo delle Nevi", cost: 1, atk: 2, hp: 4, sigil: "Passo leggero" },
+          { name: "Mantis Religiosa", cost: 1, atk: 3, hp: 2, sigil: "Doppio taglio" },
+          { name: "Volpe Astuta",     cost: 1, atk: 2, hp: 3, sigil: "Scatto" }
+        ];
+
+        const SCALE_MAX = 5;
+
+        let bossIdx = 0;
+        let playerScale = 0;
+        let deck = [];
+        let hand = [];
+        let playerSlots = [null, null, null, null];
+        let bossSlots = [null, null, null, null];
+        let selectedHandIdx = null;
+        let pendingPlacement = null;
+        let awaitingDrawChoice = false;
+        let slotAnimState = {
+          boss: [null, null, null, null],
+          player: [null, null, null, null]
+        };
+        let animResetTimer = null;
+        let bossTransitionBanner = null;
+        let bossTransitionTimer = null;
+        let logMessage = "Boss 1/3! Vinci portando la bilancia a +5. Hai 2 Scoiattoli in mano!";
+        let wonTriggered = false;
+
+        function triggerBossBanner(index, subtitleText) {
+          const b = BOSSES[index];
+          if (!b) return;
+          bossTransitionBanner = {
+            num: index + 1,
+            name: b.name,
+            subtitle: subtitleText || b.intentText
+          };
+          if (bossTransitionTimer) clearTimeout(bossTransitionTimer);
+          bossTransitionTimer = setTimeout(() => {
+            bossTransitionBanner = null;
+            if (!wonTriggered) renderGame();
+          }, 1850);
+        }
+
+        function buildRandomDeck() {
+          const cards = [];
+          for (let i = 0; i < 14; i++) {
+            const tpl = CARD_POOL[1 + Math.floor(Math.random() * (CARD_POOL.length - 1))];
+            cards.push({ ...tpl, id: Math.random(), hp: tpl.hp, maxHp: tpl.hp });
+          }
+          for (let i = cards.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [cards[i], cards[j]] = [cards[j], cards[i]];
+          }
+          return cards;
+        }
+
+        function drawCards(count) {
+          for (let i = 0; i < count; i++) {
+            if (hand.length >= 6) break;
+            if (deck.length === 0) {
+              deck = buildRandomDeck();
+            }
+            const nextCard = deck.pop();
+            if (nextCard) hand.push(nextCard);
+          }
+        }
+
+        function setupBossFight(index) {
+          bossIdx = index;
+          const b = BOSSES[bossIdx];
+          playerScale = 0;
+          playerSlots = [null, null, null, null];
+          bossSlots = [null, null, null, null];
+
+          const activeCount = Math.min(4, b.initialCount);
+          const indices = [0, 1, 2, 3].sort(() => Math.random() - 0.5).slice(0, activeCount);
+          indices.forEach((slotIdx) => {
+            bossSlots[slotIdx] = {
+              name: b.summonName,
+              atk: b.summonAtk,
+              hp: b.summonHp
+            };
+          });
+
+          slotAnimState = {
+            boss: [null, null, null, null],
+            player: [null, null, null, null]
+          };
+          selectedHandIdx = null;
+          pendingPlacement = null;
+          deck = buildRandomDeck();
+          hand = [
+            { ...CARD_POOL[0], id: Math.random(), hp: CARD_POOL[0].hp, maxHp: CARD_POOL[0].hp },
+            { ...CARD_POOL[0], id: Math.random(), hp: CARD_POOL[0].hp, maxHp: CARD_POOL[0].hp }
+          ];
+          drawCards(3);
+          awaitingDrawChoice = false;
+          logMessage = `Boss ${bossIdx + 1}/3: ${b.name}! Porta la bilancia a +${SCALE_MAX} (se scendi a -${SCALE_MAX} riparti dall'inizio).`;
+        }
+
+        function countOccupiedPlayerSlots() {
+          return playerSlots.reduce((acc, c) => acc + (c ? 1 : 0), 0);
+        }
+
+        function canPlayCardOnSlot(card, slotIdx) {
+          if (!card || playerSlots[slotIdx] !== null) return false;
+          if (card.cost <= 0) return true;
+          const maxSacrificeAvailable = countOccupiedPlayerSlots();
+          return maxSacrificeAvailable >= card.cost;
+        }
+
+        function completeCardPlacement(handIdx, slotIdx, sacrificeIndices) {
+          const card = hand[handIdx];
+          if (!card || playerSlots[slotIdx] !== null) return;
+
+          for (const sIdx of sacrificeIndices) {
+            playerSlots[sIdx] = null;
+          }
+
+          playerSlots[slotIdx] = {
+            name: card.name,
+            atk: card.atk,
+            hp: card.hp
+          };
+          hand.splice(handIdx, 1);
+          selectedHandIdx = null;
+          pendingPlacement = null;
+          logMessage = `${card.name} entra in campo nello slot ${slotIdx + 1}!`;
+          renderGame();
+        }
+
+        function startPlaceCardAtSlot(slotIdx) {
+          if (wonTriggered || awaitingDrawChoice || selectedHandIdx === null) return;
+          const card = hand[selectedHandIdx];
+          if (!card) return;
+          if (playerSlots[slotIdx] !== null) {
+            logMessage = "Quello slot è già occupato! Scegli uno slot vuoto per piazzare la carta.";
+            renderGame();
+            return;
+          }
+
+          if (card.cost <= 0) {
+            completeCardPlacement(selectedHandIdx, slotIdx, []);
+            return;
+          }
+
+          const occupiedCount = countOccupiedPlayerSlots();
+          if (occupiedCount < card.cost) {
+            logMessage = `Servono almeno ${card.cost} creature in campo da sacrificare per ${card.name}!`;
+            renderGame();
+            return;
+          }
+
+          pendingPlacement = {
+            handIdx: selectedHandIdx,
+            slotIdx,
+            chosenSacrifices: new Set()
+          };
+          logMessage = `Slot ${slotIdx + 1} scelto per ${card.name}! Ora clicca ${card.cost} ${card.cost === 1 ? "creatura" : "creature"} sul tavolo da sacrificare.`;
+          renderGame();
+        }
+
+        function toggleSacrificeChoice(slotIdx) {
+          if (!pendingPlacement || playerSlots[slotIdx] === null) return;
+          const card = hand[pendingPlacement.handIdx];
+          if (!card) {
+            pendingPlacement = null;
+            renderGame();
+            return;
+          }
+
+          if (pendingPlacement.chosenSacrifices.has(slotIdx)) {
+            pendingPlacement.chosenSacrifices.delete(slotIdx);
+          } else {
+            pendingPlacement.chosenSacrifices.add(slotIdx);
+          }
+
+          if (pendingPlacement.chosenSacrifices.size >= card.cost) {
+            const chosenList = Array.from(pendingPlacement.chosenSacrifices).slice(0, card.cost);
+            completeCardPlacement(pendingPlacement.handIdx, pendingPlacement.slotIdx, chosenList);
+            return;
+          }
+
+          const remaining = card.cost - pendingPlacement.chosenSacrifices.size;
+          logMessage = `Sacrificio selezionato! Scegli ancora ${remaining} ${remaining === 1 ? "creatura" : "creature"} da sacrificare.`;
+          renderGame();
+        }
+
+        function resolveCombatTurn() {
+          if (wonTriggered) return;
+          if (awaitingDrawChoice) {
+            logMessage = "Prima scegli cosa pescare: Mazzo Casuale o Scoiattolo!";
+            renderGame();
+            return;
+          }
+          if (pendingPlacement) {
+            logMessage = "Completa o annulla prima la scelta dei sacrifici!";
+            renderGame();
+            return;
+          }
+          const boss = BOSSES[bossIdx];
+          let pushTowardPlus = 0;
+          let pushTowardMinus = 0;
+          const nextBossAnim = [null, null, null, null];
+          const nextPlayerAnim = [null, null, null, null];
+          let anyDeath = false;
+
+          for (let i = 0; i < 4; i++) {
+            const pUnit = playerSlots[i];
+            if (!pUnit || pUnit.atk <= 0) continue;
+            nextPlayerAnim[i] = "attack-up";
+
+            const bUnit = bossSlots[i];
+            if (bUnit) {
+              bUnit.hp -= pUnit.atk;
+              if (bUnit.hp <= 0) {
+                const overflow = Math.abs(bUnit.hp);
+                bossSlots[i] = null;
+                nextBossAnim[i] = "death";
+                anyDeath = true;
+                if (overflow > 0) {
+                  pushTowardPlus += overflow;
+                }
+              }
+            } else {
+              pushTowardPlus += pUnit.atk;
+            }
+          }
+
+          playerScale = Math.min(SCALE_MAX, playerScale + pushTowardPlus);
+
+          if (playerScale >= SCALE_MAX) {
+            if (bossIdx + 1 >= BOSSES.length) {
+              wonTriggered = true;
+              markDayWon(dayNum);
+              return;
+            }
+            const defeatedName = boss.name;
+            setupBossFight(bossIdx + 1);
+            triggerBossBanner(bossIdx, `${defeatedName} sconfitto! Nuovo avversario:`);
+            logMessage = `${defeatedName} battuto sulla bilancia! Ora affronti il Boss ${bossIdx + 1}/3: ${BOSSES[bossIdx].name}!`;
+            renderGame();
+            return;
+          }
+
+          for (let i = 0; i < 4; i++) {
+            const bUnit = bossSlots[i];
+            if (!bUnit) continue;
+            nextBossAnim[i] = "attack-down";
+
+            const pUnit = playerSlots[i];
+            if (pUnit) {
+              pUnit.hp -= bUnit.atk;
+              if (pUnit.hp <= 0) {
+                const overflow = Math.abs(pUnit.hp);
+                playerSlots[i] = null;
+                nextPlayerAnim[i] = "death";
+                anyDeath = true;
+                if (overflow > 0) {
+                  pushTowardMinus += overflow;
+                }
+              }
+            } else {
+              pushTowardMinus += bUnit.atk;
+            }
+          }
+
+          playerScale = Math.max(-SCALE_MAX, playerScale - pushTowardMinus);
+
+          slotAnimState = {
+            boss: nextBossAnim,
+            player: nextPlayerAnim
+          };
+          if (animResetTimer) clearTimeout(animResetTimer);
+          animResetTimer = setTimeout(() => {
+            slotAnimState = {
+              boss: [null, null, null, null],
+              player: [null, null, null, null]
+            };
+            if (!wonTriggered) renderGame();
+          }, anyDeath ? 430 : 370);
+
+          if (playerScale <= -SCALE_MAX) {
+            const lostName = boss.name;
+            setupBossFight(0);
+            logMessage = `Hai perso contro ${lostName} (-${SCALE_MAX})! Riparti dall'inizio dal Boss 1/3: ${BOSSES[0].name}.`;
+            renderGame();
+            return;
+          }
+
+          awaitingDrawChoice = true;
+          selectedHandIdx = null;
+          pendingPlacement = null;
+          const scaleFormatted = playerScale > 0 ? `+${playerScale}` : `${playerScale}`;
+          logMessage = `Bilancia su ${scaleFormatted} (+${pushTowardPlus} / -${pushTowardMinus}). Cosa vuoi pescare?`;
+          renderGame();
+        }
+
+        function drawFromChoice(source) {
+          if (wonTriggered || !awaitingDrawChoice) return;
+          if (hand.length >= 6) {
+            awaitingDrawChoice = false;
+            logMessage = "Hai già 6 carte in mano! Gioca o combatti.";
+            renderGame();
+            return;
+          }
+
+          if (source === "squirrel") {
+            const sq = CARD_POOL[0];
+            hand.push({ ...sq, id: Math.random(), hp: sq.hp, maxHp: sq.hp });
+            logMessage = "Hai pescato 1 Scoiattolo! Ora piazza le tue carte o premi Combatti.";
+          } else {
+            drawCards(1);
+            logMessage = "Hai pescato 1 carta dal mazzo casuale! Ora piazza le tue carte o premi Combatti.";
+          }
+
+          awaitingDrawChoice = false;
+          renderGame();
+        }
+
+        function renderGame() {
+          const boss = BOSSES[bossIdx];
+          const scalePct = Math.max(0, Math.min(100, Math.round(((playerScale + SCALE_MAX) / (SCALE_MAX * 2)) * 100)));
+
+          const bossSlotsHtml = bossSlots.map((unit, idx) => {
+            const animTag = slotAnimState.boss[idx];
+            const animClass = animTag === "attack-down"
+              ? "ins-anim-attack-down"
+              : animTag === "death"
+                ? "ins-anim-death"
+                : "";
+
+            if (!unit && animTag !== "death") {
+              return `
+                <div class="h-24 rounded-lg border border-dashed border-stone-600 bg-stone-900/50 flex items-center justify-center text-[11px] text-stone-500">
+                  Slot ${idx + 1} libero
+                </div>
+              `;
+            }
+            if (!unit && animTag === "death") {
+              return `
+                <div class="h-24 rounded-lg border-2 border-rose-500/70 bg-rose-950/60 p-1.5 flex items-center justify-center text-xs font-bold text-rose-200 ${animClass}">
+                  💀 KO
+                </div>
+              `;
+            }
+            return `
+              <div class="h-24 rounded-lg border-2 border-red-400/80 bg-stone-800 p-1.5 flex flex-col justify-between text-center shadow ${animClass}">
+                <div class="text-[11px] font-bold text-red-200 truncate">${unit.name}</div>
+                <div class="text-xs font-bold text-amber-200">⚔ ${unit.atk}</div>
+                <div class="text-xs font-bold text-emerald-300">♥ ${unit.hp}</div>
+              </div>
+            `;
+          }).join("");
+
+          const playerSlotsHtml = playerSlots.map((unit, idx) => {
+            const animTag = slotAnimState.player[idx];
+            const animClass = animTag === "attack-up"
+              ? "ins-anim-attack-up"
+              : animTag === "death"
+                ? "ins-anim-death"
+                : "";
+            const isPendingTarget = pendingPlacement && pendingPlacement.slotIdx === idx;
+            const isSacrificeSelected = pendingPlacement && pendingPlacement.chosenSacrifices.has(idx);
+            const canSelectAsSacrifice = Boolean(pendingPlacement && unit !== null);
+
+            if (!unit && animTag === "death") {
+              return `
+                <div class="h-24 rounded-lg border-2 border-rose-500/70 bg-rose-950/60 p-1.5 flex items-center justify-center text-xs font-bold text-rose-200 ${animClass}">
+                  💀 KO
+                </div>
+              `;
+            }
+            if (!unit) {
+              const canDrop = !pendingPlacement && selectedHandIdx !== null && canPlayCardOnSlot(hand[selectedHandIdx], idx);
+              return `
+                <button
+                  type="button"
+                  data-p-slot="${idx}"
+                  class="ins-p-slot h-24 rounded-lg border-2 ${isPendingTarget ? "border-amber-300 ring-2 ring-amber-300 bg-amber-900/70 text-amber-100 font-bold" : canDrop ? "border-amber-400 bg-amber-950/50 hover:bg-amber-900/60 cursor-pointer" : "border-dashed border-stone-600 bg-stone-900/40"} flex flex-col items-center justify-center text-xs text-stone-300 transition"
+                >
+                  <span>${isPendingTarget ? "⏳ In attesa" : canDrop ? "+ Piazza qui" : "Vuoto"}</span>
+                </button>
+              `;
+            }
+            return `
+              <button
+                type="button"
+                data-p-slot="${idx}"
+                title="${canSelectAsSacrifice ? "Clicca per sacrificare questa creatura" : "Slot occupato"}"
+                class="ins-p-slot h-24 rounded-lg border-2 ${isSacrificeSelected ? "border-rose-400 ring-2 ring-rose-400 bg-rose-950/70" : canSelectAsSacrifice ? "border-rose-400/90 bg-stone-800 hover:bg-rose-950/50 animate-pulse cursor-pointer" : "border-amber-300/80 bg-stone-800"} p-1.5 flex flex-col justify-between text-center transition ${animClass}"
+              >
+                <div class="text-[11px] font-bold text-amber-100 truncate w-full">${unit.name}</div>
+                <div class="text-xs font-bold text-amber-300">⚔ ${unit.atk}</div>
+                <div class="flex items-center justify-between text-[11px] font-bold px-0.5">
+                  <span class="text-emerald-300">♥ ${unit.hp}</span>
+                  ${canSelectAsSacrifice ? `<span class="text-rose-300 font-bold">🗡 Sacrifica</span>` : `<span class="text-stone-400">In campo</span>`}
+                </div>
+              </button>
+            `;
+          }).join("");
+
+          const handHtml = hand.map((card, idx) => {
+            const isSel = selectedHandIdx === idx;
+            const costLabel = card.cost === 0 ? "0 Sangue" : `${card.cost} Sangue`;
+            return `
+              <button
+                type="button"
+                data-hand-idx="${idx}"
+                class="ins-hand-card w-28 sm:w-32 shrink-0 rounded-lg border-2 ${isSel ? "border-amber-400 bg-amber-50 -translate-y-1 shadow-md" : "border-zinc-900 bg-white hover:bg-amber-50/70"} p-2 flex flex-col justify-between text-left transition cursor-pointer"
+              >
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-bold text-zinc-900 truncate">${card.name}</span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-900 border border-rose-300 shrink-0">${costLabel}</span>
+                </div>
+                <div class="text-[10px] text-zinc-600 my-1 truncate">${card.sigil}</div>
+                <div class="flex items-center justify-between text-xs font-bold border-t border-zinc-200 pt-1">
+                  <span class="text-amber-800">⚔ ${card.atk}</span>
+                  <span class="text-emerald-800">♥ ${card.hp}</span>
+                </div>
+              </button>
+            `;
+          }).join("");
+
+          container.innerHTML = `
+            <div class="w-full max-w-xl flex flex-col gap-3">
+              <div class="relative border-2 border-zinc-900 rounded-xl bg-stone-900 text-amber-50 p-3 flex flex-col gap-2 overflow-hidden">
+                ${bossTransitionBanner ? `
+                  <div class="ins-boss-transition pointer-events-none absolute inset-0 z-20 bg-stone-950/92 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center border-2 border-amber-400 rounded-xl">
+                    <div class="text-xs font-bold uppercase tracking-widest text-amber-400 mb-1">
+                      ⚔ BOSS ${bossTransitionBanner.num} / ${BOSSES.length} ⚔
+                    </div>
+                    <div class="handwritten-title text-2xl sm:text-3xl font-bold text-amber-100 drop-shadow">
+                      ${bossTransitionBanner.name}
+                    </div>
+                    <div class="text-xs text-stone-300 mt-1.5">
+                      ${bossTransitionBanner.subtitle}
+                    </div>
+                  </div>
+                ` : ""}
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold">
+                  <span class="text-amber-300">BOSS ${bossIdx + 1} / ${BOSSES.length}: ${boss.name}</span>
+                  <span class="text-emerald-300">Traguardo Bilancia: +${SCALE_MAX}</span>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-stone-300">
+                  <span>Mossa: ${boss.intentText}</span>
+                  <span>Mazzo: ${deck.length} carte</span>
+                </div>
+
+                <div class="pt-1.5 border-t border-stone-700">
+                  <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+                    <span class="text-rose-300">Sconfitta (-${SCALE_MAX})</span>
+                    <span class="text-amber-200">Bilancia: ${playerScale >= 0 ? "+" + playerScale : playerScale}</span>
+                    <span class="text-emerald-300">Vittoria (+${SCALE_MAX})</span>
+                  </div>
+                  <div class="relative w-full h-3 bg-stone-800 rounded-full overflow-hidden border border-stone-600">
+                    <div class="h-full bg-amber-400 transition-all duration-200" style="width: ${scalePct}%"></div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-4 gap-2 pt-1">
+                  ${bossSlotsHtml}
+                </div>
+                <div class="grid grid-cols-4 gap-2">
+                  ${playerSlotsHtml}
+                </div>
+              </div>
+
+              <div class="border-2 border-zinc-900 rounded-lg bg-amber-50 px-3 py-2 text-center text-xs sm:text-sm font-bold text-zinc-900 flex flex-wrap items-center justify-center gap-2">
+                <span>${logMessage}</span>
+                ${pendingPlacement ? `
+                  <button type="button" id="ins-cancel-sacrifice" class="sketch-btn px-2.5 py-0.5 text-xs font-bold text-rose-900 border-rose-900 bg-rose-50">
+                    Annulla
+                  </button>
+                ` : ""}
+              </div>
+
+              ${awaitingDrawChoice ? `
+                <div class="border-2 border-amber-700 rounded-xl bg-amber-100 p-3 flex flex-col items-center gap-2">
+                  <div class="text-xs sm:text-sm font-bold text-amber-950">
+                    Cosa vuoi pescare per questo turno?
+                  </div>
+                  <div class="flex flex-wrap items-center justify-center gap-2.5">
+                    <button type="button" id="ins-draw-deck" class="sketch-btn sketch-btn-gold px-4 py-2 text-xs sm:text-sm font-bold">
+                      🃏 Mazzo Casuale (${deck.length})
+                    </button>
+                    <button type="button" id="ins-draw-squirrel" class="sketch-btn px-4 py-2 text-xs sm:text-sm font-bold bg-emerald-50 border-emerald-900 text-emerald-950">
+                      🐿️ Scoiattolo
+                    </button>
+                  </div>
+                </div>
+              ` : ""}
+
+              <div class="border-2 border-zinc-900 rounded-xl bg-zinc-100 p-2.5">
+                <div class="text-xs font-bold text-zinc-700 mb-2 flex items-center justify-between">
+                  <span>Tua Mano (${hand.length}/6)</span>
+                  <span class="text-[11px] text-zinc-600">Clicca una carta, poi clicca uno slot in basso</span>
+                </div>
+                <div class="flex items-stretch gap-2 overflow-x-auto pb-1 min-h-[92px]">
+                  ${handHtml || `<div class="text-xs text-zinc-500 italic m-auto">Nessuna carta in mano</div>`}
+                </div>
+              </div>
+
+              <div class="flex items-center justify-center gap-2">
+                <button type="button" id="ins-fight-btn" ${awaitingDrawChoice || pendingPlacement ? "disabled" : ""} class="sketch-btn sketch-btn-gold px-5 py-2 text-sm font-bold">
+                  ⚔ Combatti / Fine Turno
+                </button>
+              </div>
+            </div>
+          `;
+
+          const cancelSacBtn = container.querySelector("#ins-cancel-sacrifice");
+          if (cancelSacBtn) {
+            cancelSacBtn.addEventListener("click", () => {
+              pendingPlacement = null;
+              logMessage = "Evocazione annullata. Scegli una carta dalla mano o combatti.";
+              renderGame();
+            });
+          }
+
+          const drawDeckBtn = container.querySelector("#ins-draw-deck");
+          if (drawDeckBtn) {
+            drawDeckBtn.addEventListener("click", () => drawFromChoice("deck"));
+          }
+
+          const drawSquirrelBtn = container.querySelector("#ins-draw-squirrel");
+          if (drawSquirrelBtn) {
+            drawSquirrelBtn.addEventListener("click", () => drawFromChoice("squirrel"));
+          }
+
+          container.querySelectorAll(".ins-hand-card").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              if (awaitingDrawChoice) {
+                logMessage = "Prima scegli cosa pescare: Mazzo Casuale o Scoiattolo!";
+                renderGame();
+                return;
+              }
+              const idx = parseInt(btn.getAttribute("data-hand-idx"), 10);
+              pendingPlacement = null;
+              selectedHandIdx = selectedHandIdx === idx ? null : idx;
+              if (selectedHandIdx !== null) {
+                const c = hand[selectedHandIdx];
+                logMessage = `Selezionata "${c.name}" (Costo: ${c.cost} Sangue). Scegli prima lo slot vuoto dove piazzarla.`;
+              } else {
+                logMessage = "Selezione carta annullata.";
+              }
+              renderGame();
+            });
+          });
+
+          container.querySelectorAll(".ins-p-slot").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const sIdx = parseInt(btn.getAttribute("data-p-slot"), 10);
+              if (pendingPlacement) {
+                if (playerSlots[sIdx] !== null) {
+                  toggleSacrificeChoice(sIdx);
+                } else {
+                  logMessage = "Clicca su una delle tue creature già in campo per sacrificarla!";
+                  renderGame();
+                }
+                return;
+              }
+
+              if (selectedHandIdx !== null) {
+                startPlaceCardAtSlot(sIdx);
+              }
+            });
+          });
+
+          const fightBtn = container.querySelector("#ins-fight-btn");
+          if (fightBtn) {
+            fightBtn.addEventListener("click", resolveCombatTurn);
+          }
+        }
+
+        setupBossFight(0);
+        triggerBossBanner(0, BOSSES[0].intentText);
+        renderGame();
+
+        state.cleanupFn = () => {
+          wonTriggered = true;
+          awaitingDrawChoice = false;
+          pendingPlacement = null;
+          if (animResetTimer) clearTimeout(animResetTimer);
+          if (bossTransitionTimer) clearTimeout(bossTransitionTimer);
+          hand = [];
+          playerSlots = [];
+          bossSlots = [];
+        };
+      }
+
+      // Gioco del 3 Dicembre: Rapunzel Temple Run 3D con Three.js -> parola "Vegeta"
+      function startRapunzelTempleRun3D(container, dayNum) {
+        const GOAL_KM = 67000;
+        const LANE_WIDTH = 2.35;
+        const VIEW_W = 540;
+        const VIEW_H = 340;
+
+        let animId = null;
+        let lastTime = 0;
+        let wonTriggered = false;
+        let gameOver = false;
+
+        let km = 0;
+        let speed = 760;
+        let lives = 3;
+        let invulnTimer = 0;
+        let streakGems = 0;
+
+        let targetLane = 0;
+        let visualLane = 0;
+
+        let jumpY = 0;
+        let jumpVel = 0;
+        let slideTimer = 0;
+        let runCycle = 0;
+        let shakeTimer = 0;
+        let worldDistance = 0;
+
+        let obstacles = [];
+        let gems = [];
+        let spawnCooldown = 0.28;
+        let gemCooldown = 0.56;
+        let statusBanner = "Percorso dritto 3D con tanti ostacoli: raggiungi 67.000 km!";
+
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        function moveLeft() {
+          if (gameOver || wonTriggered) return;
+          targetLane = Math.max(-1, targetLane - 1);
+        }
+
+        function moveRight() {
+          if (gameOver || wonTriggered) return;
+          targetLane = Math.min(1, targetLane + 1);
+        }
+
+        function triggerJump() {
+          if (gameOver || wonTriggered) return;
+          if (jumpY <= 0.03) {
+            slideTimer = 0;
+            jumpVel = 9.4;
+          }
+        }
+
+        function triggerSlide() {
+          if (gameOver || wonTriggered) return;
+          if (jumpY <= 0.03) {
+            slideTimer = 0.48;
+          } else {
+            jumpVel = Math.min(jumpVel, -8.5);
+          }
+        }
+
+        function restartRun() {
+          km = 0;
+          speed = 780;
+          lives = 3;
+          invulnTimer = 0;
+          streakGems = 0;
+          targetLane = 0;
+          visualLane = 0;
+          jumpY = 0;
+          jumpVel = 0;
+          slideTimer = 0;
+          shakeTimer = 0;
+          worldDistance = 0;
+          spawnCooldown = 0.24;
+          gemCooldown = 0.52;
+          statusBanner = "Corsa su percorso dritto riavviata verso 67.000 km! Tanti ostacoli in arrivo!";
+          if (gameOver) {
+            gameOver = false;
+            syncHud();
+            lastTime = performance.now();
+            animId = requestAnimationFrame(loop);
+          } else {
+            syncHud();
+          }
+        }
+
+        function handleWin() {
+          if (wonTriggered) return;
+          wonTriggered = true;
+          km = GOAL_KM;
+          syncHud();
+          markDayWon(dayNum);
+        }
+
+        function syncHud() {
+          const kmEl = container.querySelector("#rtr-km");
+          const barEl = container.querySelector("#rtr-bar");
+          const livesEl = container.querySelector("#rtr-lives");
+          const msgEl = container.querySelector("#rtr-msg");
+          const retryBtn = container.querySelector("#rtr-retry");
+
+          const shownKm = Math.min(GOAL_KM, Math.floor(km));
+          const pct = Math.min(100, Math.max(0, (km / GOAL_KM) * 100));
+
+          if (kmEl) kmEl.textContent = `${shownKm.toLocaleString("it-IT")} / 67.000 km`;
+          if (barEl) barEl.style.width = `${pct.toFixed(2)}%`;
+          if (livesEl) livesEl.textContent = "♥".repeat(Math.max(0, lives)) || "0";
+          if (msgEl) {
+            msgEl.textContent = statusBanner;
+            if (gameOver) {
+              msgEl.className = "border-2 border-red-900 rounded-lg bg-red-600 text-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold transition-colors";
+            } else {
+              msgEl.className = "border-2 border-zinc-900 rounded-lg bg-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-zinc-900 transition-colors";
+            }
+          }
+          if (retryBtn) {
+            if (gameOver) retryBtn.classList.remove("hidden");
+            else retryBtn.classList.add("hidden");
+          }
+        }
+
+        container.innerHTML = `
+          <div class="w-full max-w-lg flex flex-col gap-2.5">
+            <div class="border-2 border-zinc-900 rounded-lg bg-amber-50 p-2.5">
+              <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-zinc-900 mb-1.5">
+                <span>Distanza: <span id="rtr-km" class="text-purple-900">0 / 67.000 km</span></span>
+                <span>Vite: <span id="rtr-lives" class="text-rose-700">♥♥♥</span></span>
+              </div>
+              <div class="w-full h-3 bg-white border border-zinc-900 rounded-full overflow-hidden">
+                <div id="rtr-bar" class="h-full bg-amber-500 transition-all duration-100" style="width: 0%"></div>
+              </div>
+            </div>
+            <div id="rtr-stage" class="border-2 border-zinc-900 rounded-xl overflow-hidden bg-zinc-950 shadow-inner relative">
+              <div id="rtr-lose-overlay" class="hidden absolute inset-0 z-20 bg-red-950/80 flex flex-col items-center justify-center p-4 text-center pointer-events-none">
+                <div class="handwritten-title text-4xl sm:text-5xl font-bold text-red-500 drop-shadow-[0_3px_10px_rgba(0,0,0,0.85)]">
+                  PERSO
+                </div>
+                <div class="text-xs sm:text-sm font-bold text-red-100 mt-1">
+                  Corsa terminata!
+                </div>
+              </div>
+            </div>
+
+            <div id="rtr-msg" class="border-2 border-zinc-900 rounded-lg bg-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-zinc-900 transition-colors">
+              ${statusBanner}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <button type="button" id="rtr-left" class="sketch-btn px-3 py-1.5 text-xs sm:text-sm font-bold">← Sinistra</button>
+              <button type="button" id="rtr-jump" class="sketch-btn sketch-btn-gold px-3 py-1.5 text-xs sm:text-sm font-bold">↑ Salta</button>
+              <button type="button" id="rtr-slide" class="sketch-btn px-3 py-1.5 text-xs sm:text-sm font-bold">↓ Scivola</button>
+              <button type="button" id="rtr-right" class="sketch-btn px-3 py-1.5 text-xs sm:text-sm font-bold">Destra →</button>
+              <button type="button" id="rtr-retry" class="sketch-btn sketch-btn-gold px-4 py-1.5 text-xs sm:text-sm font-bold hidden">Riprova Corsa</button>
+            </div>
+          </div>
+        `;
+
+        const stage = container.querySelector("#rtr-stage");
+        const loseOverlay = container.querySelector("#rtr-lose-overlay");
+
+        let renderer = null;
+        let scene = null;
+        let camera = null;
+        let runnerGroup = null;
+        let leftLeg = null;
+        let rightLeg = null;
+        let torsoMesh = null;
+        let headMesh = null;
+        let braidSegments = [];
+        let tileMeshes = [];
+        let torchLight = null;
+        let fallbackCanvas = null;
+        let fallbackCtx = null;
+
+        function createStoneTileTexture(THREE) {
+          const c = document.createElement("canvas");
+          c.width = 256;
+          c.height = 256;
+          const g = c.getContext("2d");
+          g.fillStyle = "#cfc7b8";
+          g.fillRect(0, 0, 256, 256);
+
+          g.strokeStyle = "#6e6559";
+          g.lineWidth = 4;
+          for (let r = 0; r < 4; r++) {
+            const y = r * 64;
+            g.beginPath();
+            g.moveTo(0, y);
+            g.lineTo(256, y);
+            g.stroke();
+            const offset = (r % 2) * 32;
+            for (let col = 0; col < 5; col++) {
+              const x = col * 64 - offset;
+              g.beginPath();
+              g.moveTo(x, y);
+              g.lineTo(x, y + 64);
+              g.stroke();
+            }
+          }
+
+          g.strokeStyle = "rgba(180, 120, 20, 0.45)";
+          g.lineWidth = 3;
+          g.strokeRect(96, 8, 64, 240);
+
+          const tex = new THREE.CanvasTexture(c);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          return tex;
+        }
+
+        function initThreeScene() {
+          const THREE = window.THREE;
+          scene = new THREE.Scene();
+          scene.background = new THREE.Color(0x1f1433);
+          scene.fog = new THREE.FogExp2(0x28183e, 0.0155);
+
+          camera = new THREE.PerspectiveCamera(62, VIEW_W / VIEW_H, 0.1, 130);
+          camera.position.set(0, 4.3, 6.2);
+          camera.lookAt(0, 1.5, -14);
+
+          try {
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+          } catch (err) {
+            renderer = null;
+          }
+
+          if (!renderer) {
+            return false;
+          }
+
+          const stageWidth = Math.max(260, Math.min(VIEW_W, stage ? stage.clientWidth || VIEW_W : VIEW_W));
+          const stageHeight = Math.round(stageWidth * (VIEW_H / VIEW_W));
+          camera.aspect = stageWidth / stageHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(stageWidth, stageHeight, false);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.domElement.style.width = "100%";
+          renderer.domElement.style.height = "auto";
+          renderer.domElement.className = "w-full h-auto block touch-none";
+          if (loseOverlay && loseOverlay.parentNode !== stage) {
+            stage.appendChild(loseOverlay);
+          }
+          Array.from(stage.children).forEach((child) => {
+            if (child !== loseOverlay) {
+              stage.removeChild(child);
+            }
+          });
+          stage.insertBefore(renderer.domElement, loseOverlay || null);
+
+          const hemiLight = new THREE.HemisphereLight(0xffe4b5, 0x1b3326, 0.95);
+          scene.add(hemiLight);
+
+          const dirLight = new THREE.DirectionalLight(0xfff1cc, 0.9);
+          dirLight.position.set(6, 14, 8);
+          scene.add(dirLight);
+
+          torchLight = new THREE.PointLight(0xffb703, 1.7, 24);
+          torchLight.position.set(0, 3.6, 1.5);
+          scene.add(torchLight);
+
+          const groundGeo = new THREE.PlaneGeometry(140, 140);
+          const groundMat = new THREE.MeshStandardMaterial({ color: 0x0f291e, roughness: 0.95 });
+          const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+          groundMesh.rotation.x = -Math.PI / 2;
+          groundMesh.position.y = -0.08;
+          scene.add(groundMesh);
+
+          const stoneTex = createStoneTileTexture(THREE);
+          const pathGeo = new THREE.BoxGeometry(LANE_WIDTH * 3 + 1.2, 0.35, 10);
+          const pathMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.72 });
+
+          const railGeo = new THREE.BoxGeometry(0.45, 0.55, 10);
+          const railMat = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.85 });
+
+          const pillarGeo = new THREE.BoxGeometry(0.85, 4.6, 0.85);
+          const pillarMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.8 });
+
+          const lanternGeo = new THREE.OctahedronGeometry(0.32, 0);
+          const lanternMat = new THREE.MeshBasicMaterial({ color: 0xffd166 });
+
+          const numSegments = 11;
+          for (let i = 0; i < numSegments; i++) {
+            const segGroup = new THREE.Group();
+            const zBase = 6 - i * 10;
+            segGroup.position.z = zBase;
+
+            const roadMesh = new THREE.Mesh(pathGeo, pathMat);
+            roadMesh.position.y = -0.175;
+            segGroup.add(roadMesh);
+
+            const leftRail = new THREE.Mesh(railGeo, railMat);
+            leftRail.position.set(-(LANE_WIDTH * 1.5 + 0.45), 0.15, 0);
+            segGroup.add(leftRail);
+
+            const rightRail = new THREE.Mesh(railGeo, railMat);
+            rightRail.position.set(LANE_WIDTH * 1.5 + 0.45, 0.15, 0);
+            segGroup.add(rightRail);
+
+            const leftPillar = new THREE.Mesh(pillarGeo, pillarMat);
+            leftPillar.position.set(-(LANE_WIDTH * 1.5 + 0.95), 2.2, 0);
+            segGroup.add(leftPillar);
+
+            const rightPillar = new THREE.Mesh(pillarGeo, pillarMat);
+            rightPillar.position.set(LANE_WIDTH * 1.5 + 0.95, 2.2, 0);
+            segGroup.add(rightPillar);
+
+            const leftLantern = new THREE.Mesh(lanternGeo, lanternMat);
+            leftLantern.position.set(-(LANE_WIDTH * 1.5 + 0.95), 4.75, 0);
+            segGroup.add(leftLantern);
+
+            const rightLantern = new THREE.Mesh(lanternGeo, lanternMat);
+            rightLantern.position.set(LANE_WIDTH * 1.5 + 0.95, 4.75, 0);
+            segGroup.add(rightLantern);
+
+            scene.add(segGroup);
+            tileMeshes.push({ group: segGroup, zBase });
+          }
+
+          runnerGroup = new THREE.Group();
+
+          const dressMat = new THREE.MeshStandardMaterial({ color: 0xc026d3, roughness: 0.5 });
+          const skinMat = new THREE.MeshStandardMaterial({ color: 0xffedd5, roughness: 0.6 });
+          const hairMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, emissive: 0x3b2800, emissiveIntensity: 0.25 });
+          const legMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.7 });
+
+          torsoMesh = new THREE.Mesh(new THREE.ConeGeometry(0.52, 1.15, 12), dressMat);
+          torsoMesh.position.y = 1.05;
+          runnerGroup.add(torsoMesh);
+
+          headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 14), skinMat);
+          headMesh.position.y = 1.82;
+          runnerGroup.add(headMesh);
+
+          const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.39, 14, 14), hairMat);
+          hairCap.position.set(0, 1.88, 0.04);
+          runnerGroup.add(hairCap);
+
+          const legGeo = new THREE.BoxGeometry(0.2, 0.62, 0.22);
+          leftLeg = new THREE.Mesh(legGeo, legMat);
+          leftLeg.position.set(-0.18, 0.31, 0);
+          runnerGroup.add(leftLeg);
+
+          rightLeg = new THREE.Mesh(legGeo, legMat);
+          rightLeg.position.set(0.18, 0.31, 0);
+          runnerGroup.add(rightLeg);
+
+          braidSegments = [];
+          for (let s = 0; s < 7; s++) {
+            const radius = Math.max(0.08, 0.21 - s * 0.018);
+            const segMesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 10, 10), hairMat);
+            segMesh.position.set(0, 1.65 - s * 0.14, 0.34 + s * 0.24);
+            runnerGroup.add(segMesh);
+            braidSegments.push(segMesh);
+          }
+
+          scene.add(runnerGroup);
+          return true;
+        }
+
+        function clearEntityMeshes() {
+          if (!scene) return;
+          for (const obs of obstacles) {
+            if (obs.mesh) scene.remove(obs.mesh);
+          }
+          for (const gem of gems) {
+            if (gem.mesh) scene.remove(gem.mesh);
+          }
+          obstacles = [];
+          gems = [];
+        }
+
+        function spawnThreeObstacle() {
+          const THREE = window.THREE;
+          const zStart = -78;
+          const progressFactor = Math.min(1, km / GOAL_KM);
+          const multiCount = Math.random() < 0.35 + progressFactor * 0.35 ? 2 : 1;
+          const availableLanes = [-1, 0, 1].sort(() => Math.random() - 0.5);
+
+          for (let i = 0; i < multiCount; i++) {
+            const lane = availableLanes[i];
+            const roll = Math.random();
+            const type = roll < 0.36 ? "low" : roll < 0.72 ? "high" : "pillar";
+
+            const group = new THREE.Group();
+            group.position.set(lane * LANE_WIDTH, 0, zStart - i * 2.2);
+
+            if (type === "low") {
+              const barMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.75 });
+              const bar = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.75, 0.85), barMat);
+              bar.position.y = 0.375;
+              group.add(bar);
+            } else if (type === "high") {
+              const beamMat = new THREE.MeshStandardMaterial({ color: 0x7e22ce, roughness: 0.6 });
+              const beam = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.68, 0.9), beamMat);
+              beam.position.y = 1.48;
+              group.add(beam);
+
+              const postMat = new THREE.MeshStandardMaterial({ color: 0x581c87, roughness: 0.7 });
+              const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.3, 0.14), postMat);
+              leftPost.position.set(-0.85, 0.65, 0);
+              group.add(leftPost);
+
+              const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.3, 0.14), postMat);
+              rightPost.position.set(0.85, 0.65, 0);
+              group.add(rightPost);
+            } else {
+              const colMat = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.8 });
+              const col = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.5, 1.25), colMat);
+              col.position.y = 1.25;
+              group.add(col);
+            }
+
+            scene.add(group);
+            obstacles.push({ lane, z: zStart - i * 2.2, type, hit: false, mesh: group });
+          }
+        }
+
+        function spawnThreeGemRow() {
+          if (!scene || typeof window.THREE === "undefined") return;
+          const THREE = window.THREE;
+          const lane = Math.floor(Math.random() * 3) - 1;
+          const count = 2 + Math.floor(Math.random() * 2);
+          const elevated = Math.random() < 0.35;
+          const gemY = elevated ? 1.55 : 0.65;
+          const gemMat = new THREE.MeshStandardMaterial({
+            color: 0xfacc15,
+            emissive: 0xca8a04,
+            emissiveIntensity: 0.45,
+            roughness: 0.25,
+            metalness: 0.3
+          });
+          const gemGeo = new THREE.OctahedronGeometry(0.36, 0);
+
+          for (let i = 0; i < count; i++) {
+            const zPos = -78 - i * 3.4;
+            const mesh = new THREE.Mesh(gemGeo, gemMat);
+            mesh.position.set(lane * LANE_WIDTH, gemY, zPos);
+            scene.add(mesh);
+            gems.push({
+              lane,
+              y: gemY,
+              z: zPos,
+              collected: false,
+              mesh
+            });
+          }
+        }
+
+        function checkThreeCollisions() {
+          if (invulnTimer > 0) return;
+
+          const isSliding = slideTimer > 0 && jumpY <= 0.08;
+          const playerTopY = isSliding ? 0.78 : jumpY + 2.05;
+          const playerBotY = jumpY + 0.05;
+
+          for (const obs of obstacles) {
+            if (obs.hit) continue;
+            if (obs.z >= -0.95 && obs.z <= 0.85) {
+              const laneDist = Math.abs(obs.lane - visualLane);
+              if (laneDist < 0.44) {
+                let hitObstacle = false;
+                if (obs.type === "low") {
+                  if (playerBotY < 0.72) hitObstacle = true;
+                } else if (obs.type === "high") {
+                  if (playerTopY > 1.15) hitObstacle = true;
+                } else {
+                  hitObstacle = true;
+                }
+
+                if (hitObstacle) {
+                  obs.hit = true;
+                  lives -= 1;
+                  invulnTimer = 0.85;
+                  shakeTimer = 0.32;
+                  streakGems = 0;
+                  if (lives <= 0) {
+                    lives = 0;
+                    gameOver = true;
+                    statusBanner = `PERSO! Corsa fermata a ${Math.floor(km).toLocaleString("it-IT")} km. Premi Riprova Corsa.`;
+                    if (loseOverlay) loseOverlay.classList.remove("hidden");
+                  } else {
+                    statusBanner = `Colpo duro! Vite rimaste: ${lives}.`;
+                  }
+                  syncHud();
+                  break;
+                }
+              }
+            }
+          }
+
+          for (const gem of gems) {
+            if (gem.collected) continue;
+            if (gem.z >= -0.95 && gem.z <= 0.85) {
+              const laneDist = Math.abs(gem.lane - visualLane);
+              const yCenter = jumpY + (isSliding ? 0.45 : 1.0);
+              if (laneDist < 0.42 && Math.abs(gem.y - yCenter) < 0.88) {
+                gem.collected = true;
+                if (gem.mesh && scene) scene.remove(gem.mesh);
+                streakGems += 1;
+                const bonusKm = 150 + Math.min(350, streakGems * 20);
+                km = Math.min(GOAL_KM, km + bonusKm);
+                statusBanner = `Gemma solare! +${bonusKm.toLocaleString("it-IT")} km!`;
+                if (km >= GOAL_KM) {
+                  handleWin();
+                  return;
+                }
+                syncHud();
+              }
+            }
+          }
+        }
+
+        function updateThree(dt) {
+          if (gameOver || wonTriggered) return;
+
+          if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+          if (slideTimer > 0) slideTimer = Math.max(0, slideTimer - dt);
+          if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+
+          visualLane += (targetLane - visualLane) * Math.min(1, dt * 15.5);
+
+          if (jumpY > 0 || jumpVel > 0) {
+            jumpY += jumpVel * dt;
+            jumpVel -= 29.5 * dt;
+            if (jumpY <= 0) {
+              jumpY = 0;
+              jumpVel = 0;
+            }
+          }
+
+          const progressFactor = Math.min(1, km / GOAL_KM);
+          speed = 780 + progressFactor * 1200;
+          const zSpeed = 33 + progressFactor * 24;
+          const dz = zSpeed * dt;
+
+          worldDistance += dz;
+          km += speed * (dt / 1.45);
+          runCycle += dt * (15 + progressFactor * 9);
+
+          if (km >= GOAL_KM) {
+            handleWin();
+            return;
+          }
+
+          for (const seg of tileMeshes) {
+            seg.zBase += dz;
+            if (seg.zBase > 14) {
+              seg.zBase -= tileMeshes.length * 10;
+            }
+            seg.group.position.z = seg.zBase;
+            seg.group.position.x = 0;
+          }
+
+          for (let i = obstacles.length - 1; i >= 0; i--) {
+            const obs = obstacles[i];
+            obs.z += dz;
+            if (obs.mesh) {
+              obs.mesh.position.z = obs.z;
+              obs.mesh.position.x = obs.lane * LANE_WIDTH;
+            }
+            if (obs.z > 8) {
+              if (obs.mesh && scene) scene.remove(obs.mesh);
+              obstacles.splice(i, 1);
+            }
+          }
+
+          for (let i = gems.length - 1; i >= 0; i--) {
+            const gem = gems[i];
+            gem.z += dz;
+            if (gem.mesh) {
+              gem.mesh.position.z = gem.z;
+              gem.mesh.position.x = gem.lane * LANE_WIDTH;
+              gem.mesh.rotation.y += dt * 4.2;
+            }
+            if (gem.collected || gem.z > 8) {
+              if (gem.mesh && scene) scene.remove(gem.mesh);
+              gems.splice(i, 1);
+            }
+          }
+
+          spawnCooldown -= dt;
+          if (spawnCooldown <= 0) {
+            spawnThreeObstacle();
+            spawnCooldown = Math.max(0.24, 0.48 - progressFactor * 0.2) + Math.random() * 0.14;
+          }
+
+          gemCooldown -= dt;
+          if (gemCooldown <= 0) {
+            spawnThreeGemRow();
+            gemCooldown = 0.85 + Math.random() * 0.6;
+          }
+
+          checkThreeCollisions();
+          if (wonTriggered || gameOver) return;
+
+          const isSliding = slideTimer > 0 && jumpY <= 0.08;
+          const bob = isSliding ? 0 : Math.abs(Math.sin(runCycle)) * 0.14;
+          const playerX = visualLane * LANE_WIDTH;
+
+          runnerGroup.position.set(playerX, jumpY + bob, 0);
+          runnerGroup.rotation.z = (visualLane - targetLane) * 0.16;
+          runnerGroup.visible = !(invulnTimer > 0 && Math.floor(invulnTimer * 18) % 2 === 0);
+
+          if (isSliding) {
+            torsoMesh.scale.set(1.15, 0.55, 1.25);
+            torsoMesh.position.y = 0.55;
+            headMesh.position.set(0, 0.92, -0.25);
+            leftLeg.rotation.x = -1.2;
+            rightLeg.rotation.x = -0.8;
+          } else {
+            torsoMesh.scale.set(1, 1, 1);
+            torsoMesh.position.y = 1.05;
+            headMesh.position.set(0, 1.82, 0);
+            leftLeg.rotation.x = Math.sin(runCycle) * 0.75;
+            rightLeg.rotation.x = -Math.sin(runCycle) * 0.75;
+          }
+
+          for (let s = 0; s < braidSegments.length; s++) {
+            const seg = braidSegments[s];
+            const swayX = Math.sin(runCycle * 0.9 + s * 0.65) * (0.14 + s * 0.045);
+            const liftY = isSliding ? -0.45 - s * 0.04 : Math.cos(runCycle * 1.1 + s * 0.5) * 0.06;
+            seg.position.set(swayX, headMesh.position.y - 0.16 - s * 0.11 + liftY, headMesh.position.z + 0.34 + s * 0.22);
+          }
+
+          const shakeX = shakeTimer > 0 ? (Math.random() - 0.5) * 0.35 : 0;
+          const shakeY = shakeTimer > 0 ? (Math.random() - 0.5) * 0.35 : 0;
+          const camX = shakeX;
+          const camY = 4.25 + jumpY * 0.25 + shakeY;
+          camera.position.set(camX, camY, 6.1);
+
+          const lookZ = -18;
+          const lookX = 0;
+          camera.lookAt(lookX, 1.45, lookZ);
+
+          if (torchLight) {
+            torchLight.position.set(playerX, 3.5, 1.2);
+          }
+
+          syncHud();
+        }
+
+        function initFallback2D() {
+          fallbackCanvas = document.createElement("canvas");
+          fallbackCanvas.width = VIEW_W;
+          fallbackCanvas.height = VIEW_H;
+          fallbackCanvas.className = "w-full h-auto block touch-none";
+          if (loseOverlay && loseOverlay.parentNode !== stage) {
+            stage.appendChild(loseOverlay);
+          }
+          Array.from(stage.children).forEach((child) => {
+            if (child !== loseOverlay) {
+              stage.removeChild(child);
+            }
+          });
+          stage.insertBefore(fallbackCanvas, loseOverlay || null);
+          fallbackCtx = fallbackCanvas.getContext("2d");
+        }
+
+        function updateAndRenderFallback(dt) {
+          if (gameOver || wonTriggered) return;
+          if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+          if (slideTimer > 0) slideTimer = Math.max(0, slideTimer - dt);
+          visualLane += (targetLane - visualLane) * Math.min(1, dt * 16);
+          if (jumpY > 0 || jumpVel > 0) {
+            jumpY += jumpVel * dt;
+            jumpVel -= 26.5 * dt;
+            if (jumpY <= 0) { jumpY = 0; jumpVel = 0; }
+          }
+          const progressFactor = Math.min(1, km / GOAL_KM);
+          speed = 760 + progressFactor * 1180;
+          km += speed * (dt / 1.45);
+          runCycle += dt * 15;
+          if (km >= GOAL_KM) { handleWin(); return; }
+
+          if (fallbackCtx) {
+            fallbackCtx.fillStyle = "#1f1433";
+            fallbackCtx.fillRect(0, 0, VIEW_W, VIEW_H);
+            fallbackCtx.fillStyle = "#cfc7b8";
+            fallbackCtx.beginPath();
+            fallbackCtx.moveTo(VIEW_W * 0.5 - 42, 75);
+            fallbackCtx.lineTo(VIEW_W * 0.5 + 42, 75);
+            fallbackCtx.lineTo(VIEW_W * 0.5 + 230, VIEW_H);
+            fallbackCtx.lineTo(VIEW_W * 0.5 - 230, VIEW_H);
+            fallbackCtx.closePath();
+            fallbackCtx.fill();
+
+            const px = VIEW_W * 0.5 + visualLane * 95;
+            const py = VIEW_H - 58 - jumpY * 24;
+            fallbackCtx.strokeStyle = "#facc15";
+            fallbackCtx.lineWidth = 7;
+            fallbackCtx.beginPath();
+            fallbackCtx.moveTo(px, py - 24);
+            fallbackCtx.lineTo(px + Math.sin(runCycle) * 10, py + 12);
+            fallbackCtx.stroke();
+
+            fallbackCtx.fillStyle = "#c026d3";
+            fallbackCtx.fillRect(px - 12, py - 20, 24, 24);
+            fallbackCtx.fillStyle = "#facc15";
+            fallbackCtx.beginPath();
+            fallbackCtx.arc(px, py - 28, 10, 0, Math.PI * 2);
+            fallbackCtx.fill();
+          }
+          syncHud();
+        }
+
+        const hasThree = Boolean(window.THREE && typeof window.THREE.WebGLRenderer === "function");
+        const useThree = hasThree && initThreeScene();
+        if (!useThree) {
+          initFallback2D();
+        }
+
+        const onKeyDown = (e) => {
+          if (gameOver || wonTriggered) return;
+          if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+            e.preventDefault();
+            moveLeft();
+          } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+            e.preventDefault();
+            moveRight();
+          } else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === " ") {
+            e.preventDefault();
+            triggerJump();
+          } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+            e.preventDefault();
+            triggerSlide();
+          }
+        };
+
+        const onTouchStart = (e) => {
+          if (!e.touches || e.touches.length === 0) return;
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        };
+
+        const onTouchEnd = (e) => {
+          if (!e.changedTouches || e.changedTouches.length === 0) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 22) {
+            if (dx < 0) moveLeft();
+            else moveRight();
+          } else if (Math.abs(dy) > 22) {
+            if (dy < 0) triggerJump();
+            else triggerSlide();
+          }
+        };
+
+        const leftBtn = container.querySelector("#rtr-left");
+        const rightBtn = container.querySelector("#rtr-right");
+        const jumpBtn = container.querySelector("#rtr-jump");
+        const slideBtn = container.querySelector("#rtr-slide");
+        const retryBtn = container.querySelector("#rtr-retry");
+        const onRetryRun = () => {
+          if (loseOverlay) loseOverlay.classList.add("hidden");
+          restartRun();
+        };
+
+        leftBtn.addEventListener("click", moveLeft);
+        rightBtn.addEventListener("click", moveRight);
+        jumpBtn.addEventListener("click", triggerJump);
+        slideBtn.addEventListener("click", triggerSlide);
+        retryBtn.addEventListener("click", onRetryRun);
+        window.addEventListener("keydown", onKeyDown);
+        stage.addEventListener("touchstart", onTouchStart);
+        stage.addEventListener("touchend", onTouchEnd);
+
+        function loop(nowMs) {
+          if (wonTriggered || gameOver) return;
+          if (!lastTime) lastTime = nowMs;
+          const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastTime) / 1000));
+          lastTime = nowMs;
+
+          if (useThree) {
+            updateThree(dt);
+            if (!wonTriggered && !gameOver && renderer && scene && camera) {
+              renderer.render(scene, camera);
+              animId = requestAnimationFrame(loop);
+            }
+          } else {
+            updateAndRenderFallback(dt);
+            if (!wonTriggered && !gameOver) {
+              animId = requestAnimationFrame(loop);
+            }
+          }
+        }
+
+        syncHud();
+        if (useThree && renderer && scene && camera) {
+          renderer.render(scene, camera);
+        }
+        lastTime = performance.now();
+        animId = requestAnimationFrame(loop);
+
+        state.cleanupFn = () => {
+          wonTriggered = true;
+          gameOver = true;
+          if (animId) cancelAnimationFrame(animId);
+          window.removeEventListener("keydown", onKeyDown);
+          stage.removeEventListener("touchstart", onTouchStart);
+          stage.removeEventListener("touchend", onTouchEnd);
+          clearEntityMeshes();
+          if (renderer) {
+            renderer.dispose();
+            if (renderer.domElement && renderer.domElement.parentNode) {
+              renderer.domElement.parentNode.removeChild(renderer.domElement);
+            }
+            renderer = null;
+          }
+        };
+      }
+
+      // Gioco del 1 Dicembre: Blackjack da tavolo (10€ -> 67€, parola "prova")
+      function startBlackjackGame(container, dayNum) {
+        const START_BANKROLL = 10;
+        const TARGET_BANKROLL = 45;
+        const SUITS = ["♠", "♥", "♦", "♣"];
+        const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+
+        let bankroll = START_BANKROLL;
+        let baseBet = 5;
+        let currentBet = 5;
+        let roundWager = 0;
+        let deck = [];
+        let playerHand = [];
+        let dealerHand = [];
+        let phase = "betting";
+        let noticeText = "Scegli la puntata o usa i tasti 5€, 10€, 20€, poi premi Distribuisci.";
+        let noticeTone = "neutral";
+
+        function createDeck() {
+          const cards = [];
+          for (const suit of SUITS) {
+            for (const rank of RANKS) {
+              const isRed = suit === "♥" || suit === "♦";
+              cards.push({ suit, rank, isRed, hidden: false });
+            }
+          }
+          for (let i = cards.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [cards[i], cards[j]] = [cards[j], cards[i]];
+          }
+          return cards;
+        }
+
+        function drawCard(hidden = false) {
+          if (deck.length === 0) {
+            deck = createDeck();
+          }
+          const card = deck.pop();
+          card.hidden = hidden;
+          return card;
+        }
+
+        function handScore(hand, includeHidden = true) {
+          let total = 0;
+          let aces = 0;
+          for (const card of hand) {
+            if (!includeHidden && card.hidden) continue;
+            if (card.rank === "A") {
+              total += 11;
+              aces += 1;
+            } else if (["K", "Q", "J"].includes(card.rank)) {
+              total += 10;
+            } else {
+              total += parseInt(card.rank, 10);
+            }
+          }
+          while (total > 21 && aces > 0) {
+            total -= 10;
+            aces -= 1;
+          }
+          return total;
+        }
+
+        function isNaturalBlackjack(hand) {
+          return hand.length === 2 && handScore(hand, true) === 21;
+        }
+
+        function clampBet(amount) {
+          if (bankroll <= 0) return 0;
+          const num = Math.floor(Number(amount) || 1);
+          return Math.max(1, Math.min(bankroll, num));
+        }
+
+        function setBaseBet(amount) {
+          if (bankroll <= 0) return;
+          baseBet = clampBet(amount);
+          currentBet = baseBet;
+        }
+
+        function setNotice(text, tone = "neutral") {
+          noticeText = text;
+          noticeTone = tone;
+        }
+
+        function checkTargetOrBankrupt() {
+          if (bankroll >= TARGET_BANKROLL) {
+            markDayWon(dayNum);
+            return true;
+          }
+          if (bankroll <= 0) {
+            bankroll = 0;
+            phase = "bankrupt";
+            setNotice("Banca rotta! Hai terminato i soldi. Premi Retry per ripartire da 10€.", "lose");
+          }
+          return false;
+        }
+
+        function finishRound(outcome, message) {
+          for (const c of dealerHand) c.hidden = false;
+
+          let returnAmount = 0;
+          if (outcome === "blackjack") {
+            returnAmount = Math.round(roundWager * 2.5);
+            bankroll += returnAmount;
+            setNotice(message, "win");
+          } else if (outcome === "win") {
+            returnAmount = roundWager * 2;
+            bankroll += returnAmount;
+            setNotice(message, "win");
+          } else if (outcome === "push") {
+            returnAmount = roundWager;
+            bankroll += returnAmount;
+            setNotice(message, "push");
+          } else {
+            returnAmount = 0;
+            setNotice(message, "lose");
+          }
+
+          phase = "roundOver";
+          if (!checkTargetOrBankrupt()) {
+            currentBet = clampBet(baseBet);
+          }
+          renderGame();
+        }
+
+        function startDeal() {
+          if (phase !== "betting" && phase !== "roundOver") return;
+          if (bankroll <= 0) {
+            checkTargetOrBankrupt();
+            renderGame();
+            return;
+          }
+
+          baseBet = clampBet(currentBet);
+          currentBet = baseBet;
+          roundWager = currentBet;
+          bankroll -= roundWager;
+
+          deck = createDeck();
+          playerHand = [drawCard(false), drawCard(false)];
+          dealerHand = [drawCard(false), drawCard(true)];
+          phase = "playerTurn";
+          setNotice(`Mano iniziata con ${roundWager}€ sul piatto. Carta, Stai o Raddoppia?`, "neutral");
+
+          const pBj = isNaturalBlackjack(playerHand);
+          const dBj = isNaturalBlackjack(dealerHand);
+
+          if (pBj && dBj) {
+            finishRound("push", "Doppio Blackjack naturale! Puntata restituita.");
+            return;
+          }
+          if (pBj) {
+            finishRound("blackjack", `Blackjack naturale! Vinci ${Math.round(roundWager * 2.5)}€!`);
+            return;
+          }
+          if (dBj) {
+            finishRound("lose", "Il banco ha Blackjack naturale! Hai perso la mano.");
+            return;
+          }
+
+          renderGame();
+        }
+
+        function resolveDealerTurn() {
+          for (const c of dealerHand) c.hidden = false;
+          while (handScore(dealerHand, true) < 17) {
+            dealerHand.push(drawCard(false));
+          }
+
+          const pScore = handScore(playerHand, true);
+          const dScore = handScore(dealerHand, true);
+
+          if (dScore > 21) {
+            finishRound("win", `Il banco sballa (${dScore})! Vinci ${roundWager * 2}€!`);
+          } else if (pScore > dScore) {
+            finishRound("win", `Vinci tu (${pScore} a ${dScore})! Incassi ${roundWager * 2}€!`);
+          } else if (pScore < dScore) {
+            finishRound("lose", `Vince il banco (${dScore} a ${pScore}). Hai perso ${roundWager}€.`);
+          } else {
+            finishRound("push", `Pareggio (${pScore} - ${dScore})! Puntata di ${roundWager}€ restituita.`);
+          }
+        }
+
+        function hitAction() {
+          if (phase !== "playerTurn") return;
+          playerHand.push(drawCard(false));
+          const pScore = handScore(playerHand, true);
+
+          if (pScore > 21) {
+            finishRound("lose", `Hai sballato con ${pScore}! Hai perso ${roundWager}€.`);
+            return;
+          }
+          if (pScore === 21) {
+            resolveDealerTurn();
+            return;
+          }
+
+          setNotice(`Hai ${pScore}. Vuoi un'altra carta o preferisci stare?`, "neutral");
+          renderGame();
+        }
+
+        function standAction() {
+          if (phase !== "playerTurn") return;
+          resolveDealerTurn();
+        }
+
+        function doubleDownAction() {
+          if (phase !== "playerTurn") return;
+          if (playerHand.length !== 2 || bankroll < roundWager) return;
+
+          bankroll -= roundWager;
+          roundWager *= 2;
+          currentBet = roundWager;
+          playerHand.push(drawCard(false));
+
+          const pScore = handScore(playerHand, true);
+          if (pScore > 21) {
+            finishRound("lose", `Raddoppio sballato (${pScore})! Hai perso ${roundWager}€.`);
+            return;
+          }
+          resolveDealerTurn();
+        }
+
+        function retryBankroll() {
+          bankroll = START_BANKROLL;
+          baseBet = 5;
+          currentBet = clampBet(baseBet);
+          roundWager = 0;
+          playerHand = [];
+          dealerHand = [];
+          phase = "betting";
+          setNotice("Nuovo tentativo da 10€! Scegli la puntata per iniziare.", "neutral");
+          renderGame();
+        }
+
+        function renderCardHtml(card) {
+          if (card.hidden) {
+            return `
+              <div class="w-14 h-20 sm:w-16 sm:h-24 rounded-lg border-2 border-amber-300 bg-gradient-to-br from-red-900 via-red-800 to-red-950 shadow-md flex items-center justify-center select-none">
+                <div class="w-9 h-14 sm:w-11 sm:h-18 rounded border border-amber-300/60 flex items-center justify-center text-amber-200 font-bold text-sm">
+                  ✦
+                </div>
+              </div>
+            `;
+          }
+
+          const colorCls = card.isRed ? "text-red-600" : "text-zinc-900";
+          return `
+            <div class="w-14 h-20 sm:w-16 sm:h-24 rounded-lg border-2 border-zinc-900 bg-white shadow-md p-1.5 flex flex-col justify-between select-none ${colorCls}">
+              <div class="text-xs sm:text-sm font-bold leading-none text-left">${card.rank}${card.suit}</div>
+              <div class="text-xl sm:text-2xl font-bold leading-none text-center">${card.suit}</div>
+              <div class="text-xs sm:text-sm font-bold leading-none text-right rotate-180">${card.rank}${card.suit}</div>
+            </div>
+          `;
+        }
+
+        function getNoticeStyle() {
+          if (noticeTone === "win") {
+            return "bg-emerald-600 text-white border-emerald-950";
+          }
+          if (noticeTone === "lose") {
+            return "bg-red-600 text-white border-red-950";
+          }
+          if (noticeTone === "push") {
+            return "bg-amber-300 text-zinc-950 border-amber-900";
+          }
+          return "bg-white text-zinc-900 border-zinc-900";
+        }
+
+        function renderGame() {
+          const dealerShownScore = handScore(dealerHand, false);
+          const dealerFullScore = handScore(dealerHand, true);
+          const dealerHasHidden = dealerHand.some((c) => c.hidden);
+          const dealerScoreLabel = dealerHand.length === 0
+            ? "-"
+            : dealerHasHidden
+              ? `${dealerShownScore} + ?`
+              : `${dealerFullScore}`;
+
+          const playerScoreLabel = playerHand.length === 0 ? "-" : `${handScore(playerHand, true)}`;
+          const pct = Math.min(100, Math.max(0, Math.round((bankroll / TARGET_BANKROLL) * 100)));
+
+          const canAdjustBet = phase === "betting" || phase === "roundOver";
+          const canDouble = phase === "playerTurn" && playerHand.length === 2 && bankroll >= roundWager;
+
+          container.innerHTML = `
+            <div class="w-full max-w-lg flex flex-col gap-3">
+              <div class="border-2 border-zinc-900 rounded-lg bg-amber-50 p-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold text-zinc-900 mb-1.5">
+                  <span>Saldo: <span class="${bankroll > 0 ? "text-emerald-800" : "text-red-700"}">${bankroll}€</span></span>
+                  <span>Puntata base: <span class="text-amber-900">${baseBet}€</span></span>
+                  <span>Obiettivo: <span class="text-zinc-900">${TARGET_BANKROLL}€</span></span>
+                </div>
+                <div class="w-full h-3 bg-white border border-zinc-900 rounded-full overflow-hidden">
+                  <div class="h-full bg-emerald-600 transition-all duration-200" style="width: ${pct}%"></div>
+                </div>
+              </div>
+
+              <div class="bj-table-felt rounded-2xl p-3 sm:p-4 text-white flex flex-col justify-between gap-3 min-h-[265px]">
+                <div class="text-center">
+                  <div class="text-[11px] sm:text-xs uppercase tracking-widest text-amber-200/90 font-bold">
+                    BLACKJACK PAYS 3 TO 2 • DEALER STANDS ON ALL 17
+                  </div>
+                </div>
+
+                <div class="flex flex-col items-center gap-1.5">
+                  <div class="text-xs sm:text-sm font-bold text-amber-100">
+                    Banco (${dealerScoreLabel})
+                  </div>
+                  <div class="flex items-center justify-center gap-2 min-h-[84px] sm:min-h-[96px] flex-wrap">
+                    ${dealerHand.length > 0
+                      ? dealerHand.map(renderCardHtml).join("")
+                      : `<span class="text-xs text-emerald-100/70 italic">In attesa di distribuzione...</span>`}
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-center gap-2 my-0.5">
+                  <div class="bj-chip w-8 h-8 rounded-full bg-amber-500 text-zinc-950 font-bold text-xs flex items-center justify-center">
+                    €
+                  </div>
+                  <span class="text-xs sm:text-sm font-bold text-amber-100 bg-black/30 px-3 py-1 rounded-full border border-amber-300/40">
+                    Piatto: ${phase === "playerTurn" ? roundWager : currentBet}€
+                  </span>
+                </div>
+
+                <div class="flex flex-col items-center gap-1.5">
+                  <div class="flex items-center justify-center gap-2 min-h-[84px] sm:min-h-[96px] flex-wrap">
+                    ${playerHand.length > 0
+                      ? playerHand.map(renderCardHtml).join("")
+                      : `<span class="text-xs text-emerald-100/70 italic">Le tue carte appariranno qui</span>`}
+                  </div>
+                  <div class="text-xs sm:text-sm font-bold text-amber-100">
+                    Tu (${playerScoreLabel})
+                  </div>
+                </div>
+              </div>
+
+              <div class="border-2 rounded-lg px-3 py-2 text-center text-xs sm:text-sm font-bold min-h-[42px] flex items-center justify-center transition-colors ${getNoticeStyle()}">
+                ${noticeText}
+              </div>
+
+              ${phase !== "bankrupt" ? `
+                <div class="border-2 border-zinc-900 rounded-xl bg-amber-50/80 p-3 flex flex-col gap-2.5">
+                  <div class="flex flex-wrap items-center justify-center gap-2">
+                    <button type="button" id="bj-bet-minus" ${!canAdjustBet || currentBet <= 1 ? "disabled" : ""} class="sketch-btn px-3 py-1.5 text-sm font-bold">-1€</button>
+                    <span class="text-sm font-bold text-zinc-900 px-2">Puntata: ${currentBet}€</span>
+                    <button type="button" id="bj-bet-plus" ${!canAdjustBet || currentBet >= bankroll ? "disabled" : ""} class="sketch-btn px-3 py-1.5 text-sm font-bold">+1€</button>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-center gap-2">
+                    <span class="text-xs font-bold text-zinc-700 mr-1">Puntata rapida:</span>
+                    <button type="button" data-quick-bet="5" ${!canAdjustBet || bankroll < 1 ? "disabled" : ""} class="bj-quick-bet sketch-btn px-3 py-1 text-xs sm:text-sm font-bold">5€</button>
+                    <button type="button" data-quick-bet="10" ${!canAdjustBet || bankroll < 1 ? "disabled" : ""} class="bj-quick-bet sketch-btn px-3 py-1 text-xs sm:text-sm font-bold">10€</button>
+                    <button type="button" data-quick-bet="20" ${!canAdjustBet || bankroll < 1 ? "disabled" : ""} class="bj-quick-bet sketch-btn px-3 py-1 text-xs sm:text-sm font-bold">20€</button>
+                  </div>
+                </div>
+              ` : ""}
+
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                ${phase === "bankrupt" ? `
+                  <button type="button" id="bj-retry" class="sketch-btn sketch-btn-gold px-5 py-2 text-sm font-bold">
+                    Retry (Riparte da 10€)
+                  </button>
+                ` : canAdjustBet ? `
+                  <button type="button" id="bj-deal" class="sketch-btn sketch-btn-gold px-5 py-2 text-sm font-bold">
+                    ${phase === "roundOver" ? "Nuova Mano" : "Distribuisci"}
+                  </button>
+                ` : `
+                  <button type="button" id="bj-hit" class="sketch-btn sketch-btn-gold px-4 py-2 text-sm font-bold">
+                    Carta
+                  </button>
+                  <button type="button" id="bj-stand" class="sketch-btn px-4 py-2 text-sm font-bold">
+                    Stai
+                  </button>
+                  <button type="button" id="bj-double" ${!canDouble ? "disabled" : ""} class="sketch-btn px-4 py-2 text-sm font-bold">
+                    Raddoppia
+                  </button>
+                `}
+              </div>
+            </div>
+          `;
+
+          const minusBtn = container.querySelector("#bj-bet-minus");
+          if (minusBtn) {
+            minusBtn.addEventListener("click", () => {
+              setBaseBet(currentBet - 1);
+              renderGame();
+            });
+          }
+
+          const plusBtn = container.querySelector("#bj-bet-plus");
+          if (plusBtn) {
+            plusBtn.addEventListener("click", () => {
+              setBaseBet(currentBet + 1);
+              renderGame();
+            });
+          }
+
+          container.querySelectorAll(".bj-quick-bet").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const val = parseInt(btn.getAttribute("data-quick-bet"), 10);
+              setBaseBet(val);
+              setNotice(`Puntata impostata a ${currentBet}€. Premi Distribuisci per giocare.`, "neutral");
+              renderGame();
+            });
+          });
+
+          const dealBtn = container.querySelector("#bj-deal");
+          if (dealBtn) dealBtn.addEventListener("click", startDeal);
+
+          const hitBtn = container.querySelector("#bj-hit");
+          if (hitBtn) hitBtn.addEventListener("click", hitAction);
+
+          const standBtn = container.querySelector("#bj-stand");
+          if (standBtn) standBtn.addEventListener("click", standAction);
+
+          const doubleBtn = container.querySelector("#bj-double");
+          if (doubleBtn) doubleBtn.addEventListener("click", doubleDownAction);
+
+          const retryBtn = container.querySelector("#bj-retry");
+          if (retryBtn) retryBtn.addEventListener("click", retryBankroll);
+        }
+
+        renderGame();
+
+        state.cleanupFn = () => {
+          playerHand = [];
+          dealerHand = [];
+        };
+      }
+
+      // Gioco del 2 Dicembre: Block Blast (griglia 8x8, pulizia righe/colonne, parola "ADHD")
+      function startBlockBlastGame(container, dayNum) {
+        const GRID_SIZE = 8;
+        const TARGET_SCORE = 4000;
+
+        const PIECE_SHAPES = [
+          { name: "1x1", cells: [[0, 0]], color: "bg-amber-400 border-amber-950" },
+          { name: "2x1", cells: [[0, 0], [0, 1]], color: "bg-sky-400 border-sky-950" },
+          { name: "1x2", cells: [[0, 0], [1, 0]], color: "bg-sky-400 border-sky-950" },
+          { name: "3x1", cells: [[0, 0], [0, 1], [0, 2]], color: "bg-emerald-400 border-emerald-950" },
+          { name: "1x3", cells: [[0, 0], [1, 0], [2, 0]], color: "bg-emerald-400 border-emerald-950" },
+          { name: "2x2", cells: [[0, 0], [0, 1], [1, 0], [1, 1]], color: "bg-rose-400 border-rose-950" },
+          { name: "L-small", cells: [[0, 0], [1, 0], [1, 1]], color: "bg-purple-400 border-purple-950" },
+          { name: "T-mini", cells: [[0, 0], [0, 1], [0, 2], [1, 1]], color: "bg-orange-400 border-orange-950" }
+        ];
+
+        const ALL_BLOCK_COLOR_CLASSES = [
+          "bg-amber-400", "border-amber-950",
+          "bg-sky-400", "border-sky-950",
+          "bg-emerald-400", "border-emerald-950",
+          "bg-rose-400", "border-rose-950",
+          "bg-purple-400", "border-purple-950",
+          "bg-orange-400", "border-orange-950"
+        ];
+        let grid = createEmptyGrid();
+        let tray = [];
+        let selectedPieceIdx = 0;
+        let hoverCell = null;
+        let draggingPieceIdx = null;
+        let dragGhostEl = null;
+        let dragPointerMoved = false;
+        let suppressNextClick = false;
+        let score = 0;
+        let infoText = "Seleziona un blocco in basso e clicca sulla griglia per posizionarlo.";
+        let boundContainer = null;
+        let onContainerClick = null;
+        let onContainerMouseOver = null;
+        let onContainerMouseLeave = null;
+        let onContainerPointerDown = null;
+        let onWindowPointerMove = null;
+        let onWindowPointerUp = null;
+
+        function createEmptyGrid() {
+          return Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+        }
+
+        function randomPiece() {
+          const tpl = PIECE_SHAPES[Math.floor(Math.random() * PIECE_SHAPES.length)];
+          return {
+            name: tpl.name,
+            color: tpl.color,
+            cells: tpl.cells.map(([r, c]) => [r, c])
+          };
+        }
+
+        function refillTrayIfNeeded() {
+          if (tray.length === 0) {
+            tray = [randomPiece(), randomPiece(), randomPiece()];
+            selectedPieceIdx = 0;
+          } else if (selectedPieceIdx >= tray.length || !tray[selectedPieceIdx]) {
+            const firstIdx = tray.findIndex(Boolean);
+            selectedPieceIdx = firstIdx >= 0 ? firstIdx : 0;
+          }
+        }
+
+        function canPlaceAt(piece, startR, startC) {
+          if (!piece) return false;
+          for (const [dr, dc] of piece.cells) {
+            const r = startR + dr;
+            const c = startC + dc;
+            if (r < 0 || r >= GRID_SIZE || c < 0 || c >= GRID_SIZE) {
+              return false;
+            }
+            if (grid[r][c] !== null) {
+              return false;
+            }
+          }
+          return true;
+        }
+
+        function hasAnyValidMove() {
+          for (let idx = 0; idx < tray.length; idx++) {
+            const piece = tray[idx];
+            if (!piece) continue;
+            for (let r = 0; r < GRID_SIZE; r++) {
+              for (let c = 0; c < GRID_SIZE; c++) {
+                if (canPlaceAt(piece, r, c)) {
+                  return true;
+                }
+              }
+            }
+          }
+          return false;
+        }
+
+        function clearFullLines() {
+          const fullRows = [];
+          const fullCols = [];
+
+          for (let r = 0; r < GRID_SIZE; r++) {
+            if (grid[r].every((cell) => cell !== null)) {
+              fullRows.push(r);
+            }
+          }
+
+          for (let c = 0; c < GRID_SIZE; c++) {
+            let allFilled = true;
+            for (let r = 0; r < GRID_SIZE; r++) {
+              if (grid[r][c] === null) {
+                allFilled = false;
+                break;
+              }
+            }
+            if (allFilled) {
+              fullCols.push(c);
+            }
+          }
+
+          const toClear = new Set();
+          for (const r of fullRows) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              toClear.add(`${r},${c}`);
+            }
+          }
+          for (const c of fullCols) {
+            for (let r = 0; r < GRID_SIZE; r++) {
+              toClear.add(`${r},${c}`);
+            }
+          }
+
+          toClear.forEach((key) => {
+            const [rStr, cStr] = key.split(",");
+            grid[parseInt(rStr, 10)][parseInt(cStr, 10)] = null;
+          });
+
+          const linesCleared = fullRows.length + fullCols.length;
+          return linesCleared;
+        }
+
+        function placeSelectedPieceAt(startR, startC) {
+          const piece = tray[selectedPieceIdx];
+          if (!piece) return;
+
+          if (!canPlaceAt(piece, startR, startC)) {
+            infoText = "Non puoi posizionare qui questo blocco.";
+            renderGame();
+            return;
+          }
+
+          for (const [dr, dc] of piece.cells) {
+            grid[startR + dr][startC + dc] = piece.color;
+          }
+
+          score += piece.cells.length * 10;
+          tray.splice(selectedPieceIdx, 1);
+
+          const linesCleared = clearFullLines();
+          if (linesCleared > 0) {
+            const lineBonus = linesCleared * 150 * linesCleared;
+            score += lineBonus;
+            infoText = `Pulite ${linesCleared} ${linesCleared === 1 ? "riga/colonna" : "righe/colonne"}! +${lineBonus} punti.`;
+          } else {
+            infoText = `Blocco piazzato! Punteggio: ${score} / ${TARGET_SCORE}.`;
+          }
+
+          if (score >= TARGET_SCORE) {
+            markDayWon(dayNum);
+            return;
+          }
+
+          refillTrayIfNeeded();
+
+          if (!hasAnyValidMove()) {
+            infoText = `Nessuna mossa disponibile con ${score} punti. Premi Ricomincia!`;
+          }
+
+          renderGame();
+        }
+
+        function removeDragGhost() {
+          if (dragGhostEl && dragGhostEl.parentNode) {
+            dragGhostEl.parentNode.removeChild(dragGhostEl);
+          }
+          dragGhostEl = null;
+        }
+
+        function createDragGhost(piece, clientX, clientY) {
+          removeDragGhost();
+          if (!piece) return;
+
+          let maxR = 0;
+          let maxC = 0;
+          for (const [dr, dc] of piece.cells) {
+            if (dr > maxR) maxR = dr;
+            if (dc > maxC) maxC = dc;
+          }
+          const colsCount = maxC + 1;
+          const activeSet = new Set(piece.cells.map(([dr, dc]) => `${dr},${dc}`));
+
+          const ghost = document.createElement("div");
+          ghost.className = "fixed pointer-events-none z-[80] -translate-x-1/2 -translate-y-full pb-3";
+          ghost.style.left = `${clientX}px`;
+          ghost.style.top = `${clientY}px`;
+
+          const inner = document.createElement("div");
+          inner.className = "grid gap-1 p-2 rounded-xl bg-white/95 border-2 border-zinc-900 shadow-2xl";
+          inner.style.gridTemplateColumns = `repeat(${colsCount}, minmax(0, 1fr))`;
+
+          for (let r = 0; r <= maxR; r++) {
+            for (let c = 0; c <= maxC; c++) {
+              const cell = document.createElement("div");
+              if (activeSet.has(`${r},${c}`)) {
+                cell.className = `w-5 h-5 sm:w-6 sm:h-6 rounded bb-block-filled ${piece.color}`;
+              } else {
+                cell.className = "w-5 h-5 sm:w-6 sm:h-6";
+              }
+              inner.appendChild(cell);
+            }
+          }
+
+          ghost.appendChild(inner);
+          document.body.appendChild(ghost);
+          dragGhostEl = ghost;
+        }
+
+        function updateDragGhostPosition(clientX, clientY) {
+          if (!dragGhostEl) return;
+          dragGhostEl.style.left = `${clientX}px`;
+          dragGhostEl.style.top = `${clientY}px`;
+        }
+
+        function getBoardCellFromPoint(clientX, clientY) {
+          if (!boundContainer) return null;
+          const el = document.elementFromPoint(clientX, clientY);
+          const cellBtn = el ? el.closest(".bb-cell") : null;
+          if (!cellBtn || !boundContainer.contains(cellBtn)) return null;
+          const r = parseInt(cellBtn.getAttribute("data-r"), 10);
+          const c = parseInt(cellBtn.getAttribute("data-c"), 10);
+          if (Number.isNaN(r) || Number.isNaN(c)) return null;
+          return { r, c };
+        }
+
+        function updatePreviewClasses() {
+          if (!boundContainer) return;
+          const cells = boundContainer.querySelectorAll(".bb-cell");
+          const activePieceIdx = draggingPieceIdx !== null ? draggingPieceIdx : selectedPieceIdx;
+          const activePiece = tray[activePieceIdx];
+
+          let previewSet = new Set();
+          let validPreview = false;
+
+          if (hoverCell && activePiece) {
+            validPreview = canPlaceAt(activePiece, hoverCell.r, hoverCell.c);
+            for (const [dr, dc] of activePiece.cells) {
+              const pr = hoverCell.r + dr;
+              const pc = hoverCell.c + dc;
+              if (pr >= 0 && pr < GRID_SIZE && pc >= 0 && pc < GRID_SIZE) {
+                previewSet.add(`${pr},${pc}`);
+              }
+            }
+          }
+
+          cells.forEach((cell) => {
+            const r = parseInt(cell.getAttribute("data-r"), 10);
+            const c = parseInt(cell.getAttribute("data-c"), 10);
+            cell.classList.remove("bb-preview-ok", "bb-preview-bad");
+
+            if (previewSet.has(`${r},${c}`)) {
+              cell.classList.add(validPreview ? "bb-preview-ok" : "bb-preview-bad");
+            }
+
+            const filled = grid[r][c];
+            ALL_BLOCK_COLOR_CLASSES.forEach((cls) => cell.classList.remove(cls));
+            cell.classList.remove("bb-block-filled", "bb-cell-empty");
+            if (filled) {
+              cell.classList.add("bb-block-filled");
+              filled.split(" ").forEach((cls) => {
+                if (cls) cell.classList.add(cls);
+              });
+            } else {
+              cell.classList.add("bb-cell-empty");
+            }
+          });
+        }
+
+        function detachContainerListeners() {
+          if (boundContainer) {
+            if (onContainerClick) boundContainer.removeEventListener("click", onContainerClick);
+            if (onContainerMouseOver) boundContainer.removeEventListener("mouseover", onContainerMouseOver);
+            if (onContainerMouseLeave) boundContainer.removeEventListener("mouseleave", onContainerMouseLeave);
+            if (onContainerPointerDown) boundContainer.removeEventListener("pointerdown", onContainerPointerDown);
+          }
+          if (onWindowPointerMove) window.removeEventListener("pointermove", onWindowPointerMove);
+          if (onWindowPointerUp) window.removeEventListener("pointerup", onWindowPointerUp);
+          boundContainer = null;
+          onContainerClick = null;
+          onContainerMouseOver = null;
+          onContainerMouseLeave = null;
+          onContainerPointerDown = null;
+          onWindowPointerMove = null;
+          onWindowPointerUp = null;
+        }
+
+        function attachContainerListeners() {
+          detachContainerListeners();
+          boundContainer = container;
+
+          onContainerPointerDown = (e) => {
+            const pieceBtn = e.target.closest(".bj-piece-btn");
+            if (!pieceBtn || !boundContainer.contains(pieceBtn)) return;
+            const idx = parseInt(pieceBtn.getAttribute("data-piece-idx"), 10);
+            if (Number.isNaN(idx) || !tray[idx]) return;
+
+            selectedPieceIdx = idx;
+            draggingPieceIdx = idx;
+            dragPointerMoved = false;
+            createDragGhost(tray[idx], e.clientX, e.clientY);
+            const cell = getBoardCellFromPoint(e.clientX, e.clientY);
+            hoverCell = cell;
+            updatePreviewClasses();
+          };
+
+          onWindowPointerMove = (e) => {
+            if (draggingPieceIdx === null) return;
+            dragPointerMoved = true;
+            updateDragGhostPosition(e.clientX, e.clientY);
+            const cell = getBoardCellFromPoint(e.clientX, e.clientY);
+            const changed =
+              (!hoverCell && cell) ||
+              (hoverCell && !cell) ||
+              (hoverCell && cell && (hoverCell.r !== cell.r || hoverCell.c !== cell.c));
+            hoverCell = cell;
+            if (changed) {
+              updatePreviewClasses();
+            }
+          };
+
+          onWindowPointerUp = (e) => {
+            if (draggingPieceIdx === null) return;
+            const draggedIdx = draggingPieceIdx;
+            const moved = dragPointerMoved;
+            const dropCell = getBoardCellFromPoint(e.clientX, e.clientY) || hoverCell;
+
+            draggingPieceIdx = null;
+            dragPointerMoved = false;
+            removeDragGhost();
+
+            if (moved && dropCell) {
+              selectedPieceIdx = draggedIdx;
+              suppressNextClick = true;
+              hoverCell = null;
+              placeSelectedPieceAt(dropCell.r, dropCell.c);
+            } else {
+              hoverCell = null;
+              updatePreviewClasses();
+            }
+          };
+
+          onContainerClick = (e) => {
+            if (suppressNextClick) {
+              suppressNextClick = false;
+              return;
+            }
+
+            const pieceBtn = e.target.closest(".bj-piece-btn");
+            if (pieceBtn) {
+              const idx = parseInt(pieceBtn.getAttribute("data-piece-idx"), 10);
+              if (!Number.isNaN(idx) && tray[idx]) {
+                selectedPieceIdx = idx;
+                infoText = `Blocco ${tray[idx].name} selezionato. Tocca o clicca sulla griglia per piazzarlo.`;
+                renderGame();
+              }
+              return;
+            }
+
+            const cellBtn = e.target.closest(".bb-cell");
+            if (cellBtn) {
+              const r = parseInt(cellBtn.getAttribute("data-r"), 10);
+              const c = parseInt(cellBtn.getAttribute("data-c"), 10);
+              if (!Number.isNaN(r) && !Number.isNaN(c)) {
+                placeSelectedPieceAt(r, c);
+              }
+              return;
+            }
+
+            const restartBtn = e.target.closest("#bb-restart");
+            if (restartBtn) {
+              resetGame();
+            }
+          };
+
+          onContainerMouseOver = (e) => {
+            if (draggingPieceIdx !== null) return;
+            const cellBtn = e.target.closest(".bb-cell");
+            if (!cellBtn) return;
+            const r = parseInt(cellBtn.getAttribute("data-r"), 10);
+            const c = parseInt(cellBtn.getAttribute("data-c"), 10);
+            if (!Number.isNaN(r) && !Number.isNaN(c)) {
+              hoverCell = { r, c };
+              updatePreviewClasses();
+            }
+          };
+
+          onContainerMouseLeave = () => {
+            if (draggingPieceIdx !== null) return;
+            hoverCell = null;
+            updatePreviewClasses();
+          };
+
+          boundContainer.addEventListener("pointerdown", onContainerPointerDown);
+          window.addEventListener("pointermove", onWindowPointerMove);
+          window.addEventListener("pointerup", onWindowPointerUp);
+          boundContainer.addEventListener("click", onContainerClick);
+          boundContainer.addEventListener("mouseover", onContainerMouseOver);
+          boundContainer.addEventListener("mouseleave", onContainerMouseLeave);
+        }
+
+        function resetGame() {
+          grid = createEmptyGrid();
+          score = 0;
+          tray = [randomPiece(), randomPiece(), randomPiece()];
+          selectedPieceIdx = 0;
+          hoverCell = null;
+          draggingPieceIdx = null;
+          dragPointerMoved = false;
+          suppressNextClick = false;
+          removeDragGhost();
+          infoText = "Trascina un blocco o selezionalo in basso e piazzalo sulla griglia 8x8.";
+          renderGame();
+        }
+
+        function renderPiecePreview(piece, idx, isSelected) {
+          let maxR = 0;
+          let maxC = 0;
+          for (const [dr, dc] of piece.cells) {
+            if (dr > maxR) maxR = dr;
+            if (dc > maxC) maxC = dc;
+          }
+          const rowsCount = maxR + 1;
+          const colsCount = maxC + 1;
+          const activeSet = new Set(piece.cells.map(([dr, dc]) => `${dr},${dc}`));
+
+          let innerGrid = "";
+          for (let r = 0; r < rowsCount; r++) {
+            for (let c = 0; c < colsCount; c++) {
+              if (activeSet.has(`${r},${c}`)) {
+                innerGrid += `<div class="w-4 h-4 sm:w-5 sm:h-5 rounded bb-block-filled ${piece.color}"></div>`;
+              } else {
+                innerGrid += `<div class="w-4 h-4 sm:w-5 sm:h-5"></div>`;
+              }
+            }
+          }
+
+          const activeCls = isSelected
+            ? "border-amber-600 bg-amber-100 ring-2 ring-amber-400 shadow-md -translate-y-0.5"
+            : "border-zinc-900 bg-white hover:bg-amber-50/70";
+
+          return `
+            <button
+              type="button"
+              data-piece-idx="${idx}"
+              class="bj-piece-btn touch-none min-w-[78px] min-h-[78px] sm:min-w-[92px] sm:min-h-[92px] p-2 rounded-xl border-2 ${activeCls} flex items-center justify-center transition-all cursor-pointer"
+              aria-label="Seleziona blocco ${piece.name}"
+            >
+              <div class="grid gap-1" style="grid-template-columns: repeat(${colsCount}, minmax(0, 1fr));">
+                ${innerGrid}
+              </div>
+            </button>
+          `;
+        }
+
+        function renderGame() {
+          const pct = Math.min(100, Math.max(0, Math.round((score / TARGET_SCORE) * 100)));
+          const noMoves = !hasAnyValidMove();
+
+          let boardCellsHtml = "";
+          for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              const filledColor = grid[r][c];
+              const cellCls = filledColor
+                ? `bb-block-filled ${filledColor}`
+                : "bb-cell-empty";
+              boardCellsHtml += `
+                <button
+                  type="button"
+                  data-r="${r}"
+                  data-c="${c}"
+                  class="bb-cell aspect-square w-full rounded-md ${cellCls} transition-colors cursor-pointer"
+                  aria-label="Cella ${r + 1},${c + 1}"
+                ></button>
+              `;
+            }
+          }
+
+          const trayHtml = tray.map((piece, idx) => renderPiecePreview(piece, idx, idx === selectedPieceIdx)).join("");
+
+          container.innerHTML = `
+            <div class="w-full max-w-md flex flex-col gap-3">
+              <div class="border-2 border-zinc-900 rounded-xl bg-amber-50 p-2.5 shadow-sm">
+                <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-zinc-900 mb-1.5">
+                  <span>Punteggio: <span class="text-indigo-900">${score}</span></span>
+                  <span>Obiettivo: <span class="text-emerald-800">${TARGET_SCORE}</span></span>
+                </div>
+                <div class="w-full h-3 bg-white border-2 border-zinc-900 rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-indigo-500 via-sky-500 to-emerald-500 transition-all duration-150" style="width: ${pct}%"></div>
+                </div>
+              </div>
+
+              <div class="bb-board-shell rounded-2xl p-2.5 sm:p-3">
+                <div class="grid grid-cols-8 gap-1 sm:gap-1.5 aspect-square w-full">
+                  ${boardCellsHtml}
+                </div>
+              </div>
+
+              <div class="border-2 border-zinc-900 rounded-lg bg-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-zinc-900">
+                ${infoText}
+              </div>
+
+              <div class="border-2 border-zinc-900 rounded-xl bg-amber-50/75 p-2.5">
+                <div class="flex items-center justify-center gap-2.5 sm:gap-3 flex-wrap min-h-[86px]">
+                  ${trayHtml}
+                </div>
+              </div>
+
+              ${noMoves ? `
+                <div class="flex justify-center">
+                  <button type="button" id="bb-restart" class="sketch-btn sketch-btn-gold px-4 py-1.5 text-xs sm:text-sm font-bold">
+                    Ricomincia
+                  </button>
+                </div>
+              ` : ""}
+            </div>
+          `;
+
+          attachContainerListeners();
+          updatePreviewClasses();
+        }
+
+        resetGame();
+
+        state.cleanupFn = () => {
+          hoverCell = null;
+          removeDragGhost();
+          detachContainerListeners();
+        };
+      }
+
+      // Base per i giorni successivi
+      function startPlaceholderGame(container, dayNum, cfg) {
+        container.innerHTML = `
+          <div class="w-full max-w-md text-center py-4 px-2 flex flex-col items-center gap-4">
+            <div class="border-2 border-zinc-900 rounded-lg bg-amber-50 p-4 w-full">
+              <div class="text-sm font-bold text-zinc-700 mb-1">Giorno ${dayNum} Dicembre</div>
+              <div class="handwritten-title text-2xl font-bold text-zinc-900 mb-2">${cfg.title}</div>
+              <p class="text-sm text-zinc-700">
+                Mini-gioco dell'Avvento pronto per essere completato.
+              </p>
+            </div>
+
+            <button type="button" id="btn-complete-day" class="sketch-btn sketch-btn-gold px-5 py-2 text-base font-bold">
+              Completa Giorno ${dayNum}
+            </button>
+          </div>
+        `;
+
+        const btn = document.getElementById("btn-complete-day");
+        if (btn) {
+          btn.addEventListener("click", () => markDayWon(dayNum));
+        }
+      }
+
+      function initControls() {
+        document.getElementById("modal-close-btn").addEventListener("click", closeModal);
+
+        document.getElementById("modal-backdrop").addEventListener("click", (e) => {
+          if (e.target.id === "modal-backdrop") {
+            closeModal();
+          }
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            closeModal();
+          }
+        });
+      }
+
+      loadWonDays();
+      initControls();
+      renderCalendar();
+      updateClockReadout();
+      setInterval(tick, 250);
+    })();
+  </script>
+</body>
+</html>
