@@ -215,6 +215,12 @@
       position: relative;
     }
 
+    .px-cell.is-wrong {
+      box-shadow: inset 0 0 0 2px #ef4444, 0 0 5px rgba(239, 68, 68, 0.9) !important;
+      z-index: 3;
+      position: relative;
+    }
+
     .bj-table-felt {
       background:
         radial-gradient(circle at 50% 22%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 58%),
@@ -1418,9 +1424,11 @@
           if (!cellEl) return;
           const uCol = userGrid[r][c];
           const tCol = targetGrid[r][c];
+          const isWrongColor = uCol !== EMPTY && uCol !== tCol;
           const needsSelectedColor = selectedColor !== EMPTY && tCol === selectedColor && uCol !== selectedColor;
 
-          cellEl.classList.toggle("is-highlighted", needsSelectedColor);
+          cellEl.classList.toggle("is-wrong", isWrongColor);
+          cellEl.classList.toggle("is-highlighted", needsSelectedColor && !isWrongColor);
 
           if (uCol !== EMPTY) {
             cellEl.style.backgroundColor = uCol;
