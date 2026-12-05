@@ -1150,6 +1150,7 @@
         const SIZE = 64;
         const WIN_PCT = 100;
         const EMPTY = "#ffffff";
+        const DAY5_SAVE_KEY = "calendario_avvento_giorno5_pixel_v1";
 
         const PALETTE = [
           { name: "Bianco (Gomma)", hex: "#ffffff", textDark: true, eraser: true },
@@ -1351,12 +1352,49 @@
         }
 
         const targetGrid = buildEmzTargetGrid();
+        const VALID_COLORS = new Set(PALETTE.map((p) => p.hex));
 
         function createBlankUserGrid() {
           return Array.from({ length: SIZE }, () => Array(SIZE).fill(EMPTY));
         }
 
-        let userGrid = createBlankUserGrid();
+        function saveDay5Progress(gridToSave) {
+          try {
+            localStorage.setItem(DAY5_SAVE_KEY, JSON.stringify(gridToSave));
+          } catch (e) {
+            // Ignora errori di storage
+          }
+        }
+
+        function clearDay5Progress() {
+          try {
+            localStorage.removeItem(DAY5_SAVE_KEY);
+          } catch (e) {
+            // Ignora errori di storage
+          }
+        }
+
+        function loadDay5Progress() {
+          try {
+            const raw = localStorage.getItem(DAY5_SAVE_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed) || parsed.length !== SIZE) return null;
+            const restored = Array.from({ length: SIZE }, (_, r) => {
+              const row = parsed[r];
+              if (!Array.isArray(row) || row.length !== SIZE) {
+                return Array(SIZE).fill(EMPTY);
+              }
+              return row.map((col) => (typeof col === "string" && VALID_COLORS.has(col) ? col : EMPTY));
+            });
+            return restored;
+          } catch (e) {
+            return null;
+          }
+        }
+
+        const savedGrid = loadDay5Progress();
+        let userGrid = savedGrid || createBlankUserGrid();
         let selectedColor = PALETTE[5].hex;
         let isPainting = false;
         let isPanning = false;
@@ -1365,7 +1403,9 @@
         const ZOOM_LEVELS = [1, 1.5, 2, 3];
         let zoomIndex = 0;
         let wonTriggered = false;
-        let statusText = "Clicca o trascina per colorare • Usa 'Sposta' o tasto destro per navigare nello zoom.";
+        let statusText = savedGrid
+          ? "Progressi del 5 Dicembre ripristinati! Continua a colorare."
+          : "Clicca o trascina per colorare • Usa 'Sposta' o tasto destro per navigare nello zoom.";
 
         function computeMatchStats() {
           const totalCells = SIZE * SIZE;
@@ -1395,6 +1435,7 @@
           const { isComplete } = computeMatchStats();
           if (isComplete) {
             wonTriggered = true;
+            clearDay5Progress();
             markDayWon(dayNum);
           }
         }
@@ -1406,6 +1447,7 @@
           if (userGrid[r][c] === nextCol) return;
 
           userGrid[r][c] = nextCol;
+          saveDay5Progress(userGrid);
           updateSingleCellDom(r, c);
           syncStatsUi();
           checkWinCondition();
@@ -1414,6 +1456,7 @@
         function clearCanvas() {
           if (wonTriggered) return;
           userGrid = createBlankUserGrid();
+          clearDay5Progress();
           statusText = "Griglia 64x64 azzerata. Completa tutti i blocchi (100%) per sbloccare la parola!";
           renderGridCells();
           syncStatsUi();
@@ -1641,6 +1684,9 @@
         };
 
         const onPointerUp = () => {
+          if (isPainting && !wonTriggered) {
+            saveDay5Progress(userGrid);
+          }
           isPainting = false;
           if (isPanning) {
             isPanning = false;
@@ -1693,6 +1739,9 @@
         syncStatsUi();
 
         state.cleanupFn = () => {
+          if (!wonTriggered) {
+            saveDay5Progress(userGrid);
+          }
           wonTriggered = true;
           isPainting = false;
           isPanning = false;
