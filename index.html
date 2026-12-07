@@ -354,7 +354,7 @@
         { day: 4,  title: "Cabina delle Carte (3 Boss)", word: "Capybara" },
         { day: 5,  title: "Pixel Art Emz 64x64",         word: "Ems" },
         { day: 6,  title: "Speranza Viva",               word: "Zucchero" },
-        { day: 7,  title: "Amore Senza Confini",         word: "amore" },
+        { day: 7,  title: "Un giorno a lavoro",          word: "patapollo" },
         { day: 8,  title: "La Stella nel Cielo",         word: "stella" },
         { day: 9,  title: "I Pastori sulla Collina",     word: "pastori" },
         { day: 10, title: "I Magi in Viaggio",           word: "magi" },
@@ -678,7 +678,659 @@
           return;
         }
 
+        if (dayNum === 7) {
+          startPiadinaCookingMamaGame(body, dayNum);
+          return;
+        }
+
         startPlaceholderGame(body, dayNum, cfg);
+      }
+
+      // Gioco del 7 Dicembre: Un giorno a lavoro - Cooking Mama della Piadina -> parola "patapollo"
+      function startPiadinaCookingMamaGame(container, dayNum) {
+        // Durata totale della cottura sulla piastra: 30 secondi (0.0s -> 30.0s)
+        const COOK_TOTAL_SEC = 30;
+        // Finestra ideale per togliere la piadina ben cotta (tra 18.0s e 26.0s)
+        const IDEAL_START_SEC = 18.0;
+        const IDEAL_END_SEC = 26.0;
+        // Soglia oltre la quale la piadina si brucia (o a 30.0s se non tolta)
+        const BURN_THRESHOLD_SEC = 28.0;
+
+        const SALUMI_OPTIONS = [
+          { id: "cotto", label: "Cotto", icon: "🍖", desc: "Dolce e morbido", badgeClass: "bg-pink-100 border-pink-700 text-pink-950" },
+          { id: "crudo", label: "Crudo", icon: "🥓", desc: "Saporito e stagionato", badgeClass: "bg-rose-200 border-rose-800 text-rose-950" },
+          { id: "bresaola", label: "Bresaola", icon: "🥩", desc: "Magro e profumato", badgeClass: "bg-red-200 border-red-900 text-red-950" }
+        ];
+
+        const FORMAGGI_OPTIONS = [
+          { id: "mozzarella", label: "Mozzarella", icon: "🧀", desc: "Filante e delicata", badgeClass: "bg-amber-50 border-amber-700 text-amber-950" },
+          { id: "edamer", label: "Edamer", icon: "🧈", desc: "Crema dorata", badgeClass: "bg-yellow-100 border-yellow-700 text-yellow-950" },
+          { id: "parmigiano", label: "Parmigiano", icon: "🫕", desc: "Deciso e saporito", badgeClass: "bg-amber-200 border-amber-800 text-amber-950" }
+        ];
+
+        const SALSE_OPTIONS = [
+          { id: "ketchup", label: "Ketchup", icon: "🍅", desc: "Classico al pomodoro", badgeClass: "bg-red-100 border-red-700 text-red-950" },
+          { id: "maionese", label: "Maionese", icon: "🥚", desc: "Vellutata e cremosa", badgeClass: "bg-lime-50 border-lime-700 text-lime-950" },
+          { id: "salsa_rosa", label: "Salsa rosa", icon: "🍶", desc: "Avvolgente e sfiziosa", badgeClass: "bg-orange-100 border-orange-700 text-orange-950" }
+        ];
+
+        // Stato globale del gioco del 7 dicembre ("Un giorno a lavoro")
+        let phase = "roll"; // "roll" | "cook" | "burned" | "toppings"
+        let rollPct = 0;
+        let isRolling = false;
+        let lastRollPos = null;
+        let rolledCells = new Set();
+
+        let cookElapsed = 0;
+        let cookAnimId = null;
+        let cookLastFrame = 0;
+        let burnedReason = "";
+        let earlyNotice = "";
+
+        let toppingStep = "salume"; // "salume" | "formaggio" | "salsa" | "ready"
+        let chosenSalume = null;
+        let chosenFormaggio = null;
+        let chosenSalsa = null;
+
+        let helperText = "Un giorno a lavoro: trascina il mattarello sull'impasto fino al 100% per stendere la piadina!";
+        let wonTriggered = false;
+
+        function stopCookTimer() {
+          if (cookAnimId) {
+            cancelAnimationFrame(cookAnimId);
+            cookAnimId = null;
+          }
+          cookLastFrame = 0;
+        }
+
+        function resetEntireGame(customMessage) {
+          stopCookTimer();
+          phase = "roll";
+          rollPct = 0;
+          isRolling = false;
+          lastRollPos = null;
+          rolledCells = new Set();
+
+          cookElapsed = 0;
+          burnedReason = "";
+          earlyNotice = "";
+
+          toppingStep = "salume";
+          chosenSalume = null;
+          chosenFormaggio = null;
+          chosenSalsa = null;
+
+          helperText = customMessage || "Un giorno a lavoro: trascina il mattarello sull'impasto fino al 100% per stendere la piadina!";
+          renderCurrentPhase();
+        }
+
+        function getDonenessInfo(sec) {
+          if (sec < IDEAL_START_SEC) {
+            return {
+              label: `Ancora cruda / in cottura (ideale ${IDEAL_START_SEC.toFixed(0)}s–${IDEAL_END_SEC.toFixed(0)}s)`,
+              colorCls: "text-amber-900",
+              doughBg: "radial-gradient(circle at 38% 35%, #fef9c3 0%, #fde68a 68%, #f59e0b 100%)",
+              borderColor: "#b45309",
+              spotsOpacity: 0.14
+            };
+          }
+          if (sec <= IDEAL_END_SEC) {
+            return {
+              label: "COTTA AL PUNTO GIUSTO! Premi 'Togli piadina' ora!",
+              colorCls: "text-emerald-800",
+              doughBg: "radial-gradient(circle at 38% 35%, #fde68a 0%, #f59e0b 65%, #d97706 100%)",
+              borderColor: "#15803d",
+              spotsOpacity: 0.48
+            };
+          }
+          return {
+            label: "TROPPO COTTA! Sta per bruciarsi — toglila subito o brucia!",
+            colorCls: "text-red-800",
+            doughBg: "radial-gradient(circle at 38% 35%, #b45309 0%, #78350f 65%, #1c1917 100%)",
+            borderColor: "#991b1b",
+            spotsOpacity: 0.88
+          };
+        }
+
+        function triggerBurned(reason) {
+          stopCookTimer();
+          phase = "burned";
+          burnedReason = reason || "La piadina è rimasta troppo a lungo sulla piastra: BRUCIATA!";
+          helperText = "BRUCIATA! Devi ricominciare dall'inizio.";
+          renderCurrentPhase();
+        }
+
+        function startCookingPhase() {
+          stopCookTimer();
+          phase = "cook";
+          cookElapsed = 0;
+          burnedReason = "";
+          earlyNotice = "";
+          helperText = `Cottura di 30s avviata! Togli la piadina quando è tra ${IDEAL_START_SEC.toFixed(1)}s e ${IDEAL_END_SEC.toFixed(1)}s; oltre o a 30.0s si brucia!`;
+          renderCurrentPhase();
+
+          cookLastFrame = performance.now();
+          const stepCook = (nowMs) => {
+            if (wonTriggered || phase !== "cook") return;
+            const dt = Math.min(0.1, Math.max(0.001, (nowMs - cookLastFrame) / 1000));
+            cookLastFrame = nowMs;
+            cookElapsed = Math.min(COOK_TOTAL_SEC, cookElapsed + dt);
+
+            if (cookElapsed >= COOK_TOTAL_SEC) {
+              triggerBurned("BRUCIATA! Hai raggiunto i 30.0s sulla piastra senza togliere la piadina.");
+              return;
+            }
+            if (cookElapsed >= BURN_THRESHOLD_SEC) {
+              triggerBurned(`BRUCIATA! Non hai tolto la piadina entro la finestra ideale (${cookElapsed.toFixed(1)}s).`);
+              return;
+            }
+
+            updateCookDom();
+            cookAnimId = requestAnimationFrame(stepCook);
+          };
+
+          cookAnimId = requestAnimationFrame(stepCook);
+        }
+
+        function removePiadinaFromPan() {
+          if (wonTriggered || phase !== "cook") return;
+
+          if (cookElapsed < IDEAL_START_SEC) {
+            earlyNotice = `Ancora cruda (${cookElapsed.toFixed(1)}s)! Aspetta almeno ${IDEAL_START_SEC.toFixed(1)}s e continua a cuocere.`;
+            helperText = earlyNotice;
+            const warnEl = container.querySelector("#p7-cook-warning");
+            const msgEl = container.querySelector("#p7-helper-msg");
+            if (warnEl) {
+              warnEl.textContent = earlyNotice;
+              warnEl.classList.remove("hidden");
+            }
+            if (msgEl) msgEl.textContent = helperText;
+            return;
+          }
+
+          stopCookTimer();
+
+          if (cookElapsed > IDEAL_END_SEC) {
+            triggerBurned(`BRUCIATA! L'hai tolta troppo tardi (${cookElapsed.toFixed(1)}s, oltre ${IDEAL_END_SEC.toFixed(1)}s).`);
+            return;
+          }
+
+          phase = "toppings";
+          toppingStep = "salume";
+          earlyNotice = "";
+          helperText = "Perfetta! Ora scegli il salume tra Cotto, Crudo e Bresaola.";
+          renderCurrentPhase();
+        }
+
+        function updateCookDom() {
+          const timerValEl = container.querySelector("#p7-cook-timer");
+          const barEl = container.querySelector("#p7-cook-bar");
+          const statusEl = container.querySelector("#p7-cook-status");
+          const discEl = container.querySelector("#p7-cook-disc");
+          const spotsEl = container.querySelector("#p7-cook-spots");
+
+          const pct = Math.min(100, Math.max(0, (cookElapsed / COOK_TOTAL_SEC) * 100));
+          const info = getDonenessInfo(cookElapsed);
+
+          if (timerValEl) timerValEl.textContent = `${cookElapsed.toFixed(1)}s / ${COOK_TOTAL_SEC.toFixed(1)}s`;
+          if (barEl) {
+            barEl.style.width = `${pct.toFixed(1)}%`;
+            if (cookElapsed < IDEAL_START_SEC) {
+              barEl.className = "h-full bg-amber-400 transition-all duration-75";
+            } else if (cookElapsed <= IDEAL_END_SEC) {
+              barEl.className = "h-full bg-emerald-500 transition-all duration-75";
+            } else {
+              barEl.className = "h-full bg-red-600 transition-all duration-75";
+            }
+          }
+          if (statusEl) {
+            statusEl.textContent = info.label;
+            statusEl.className = `text-xs sm:text-sm font-bold ${info.colorCls}`;
+          }
+          if (discEl) {
+            discEl.style.background = info.doughBg;
+            discEl.style.borderColor = info.borderColor;
+          }
+          if (spotsEl) {
+            spotsEl.style.opacity = String(info.spotsOpacity);
+          }
+        }
+
+        function updateRollDom(rollerX, rollerY, showRoller) {
+          const pctTxt = container.querySelector("#p7-roll-pct");
+          const barEl = container.querySelector("#p7-roll-bar");
+          const doughEl = container.querySelector("#p7-roll-dough");
+          const rollerEl = container.querySelector("#p7-rolling-pin");
+          const nextBtn = container.querySelector("#p7-to-cook-btn");
+
+          const rounded = Math.min(100, Math.round(rollPct));
+          if (pctTxt) pctTxt.textContent = `${rounded}% / 100%`;
+          if (barEl) barEl.style.width = `${rounded}%`;
+
+          if (doughEl) {
+            const scaleFactor = 0.68 + (rounded / 100) * 0.34;
+            doughEl.style.transform = `scale(${scaleFactor.toFixed(3)})`;
+          }
+
+          if (rollerEl) {
+            if (showRoller && rollerX !== null && rollerY !== null) {
+              rollerEl.classList.remove("hidden");
+              rollerEl.style.left = `${rollerX}px`;
+              rollerEl.style.top = `${rollerY}px`;
+            } else {
+              rollerEl.classList.add("hidden");
+            }
+          }
+
+          if (nextBtn) {
+            nextBtn.disabled = rounded < 100;
+          }
+        }
+
+        function renderCurrentPhase() {
+          if (phase === "roll") {
+            container.innerHTML = `
+              <div class="w-full max-w-lg flex flex-col gap-3 select-none">
+                <div class="border-2 border-zinc-900 rounded-xl bg-amber-50 p-3 shadow-sm">
+                  <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-zinc-900 mb-1.5">
+                    <span>Un giorno a lavoro • Fase 1/3: Stendi</span>
+                    <span>Stesura: <span id="p7-roll-pct" class="text-amber-900">${Math.round(rollPct)}% / 100%</span></span>
+                  </div>
+                  <div class="w-full h-3 bg-white border-2 border-zinc-900 rounded-full overflow-hidden">
+                    <div id="p7-roll-bar" class="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-100" style="width: ${Math.round(rollPct)}%"></div>
+                  </div>
+                </div>
+
+                <div
+                  id="p7-roll-pad"
+                  class="relative h-56 sm:h-64 w-full rounded-2xl border-2 border-zinc-900 bg-gradient-to-b from-amber-100/70 to-amber-200/70 flex items-center justify-center overflow-hidden touch-none cursor-grab active:cursor-grabbing shadow-inner"
+                >
+                  <div
+                    id="p7-roll-dough"
+                    class="w-40 h-40 sm:w-44 sm:h-44 rounded-full border-2 border-amber-700/70 shadow-md flex items-center justify-center transition-transform duration-100 pointer-events-none"
+                    style="background: radial-gradient(circle at 35% 35%, #fffbeb 0%, #fef3c7 68%, #fde68a 100%); transform: scale(${(0.68 + (rollPct / 100) * 0.34).toFixed(3)});"
+                  >
+                    <span class="handwritten-title text-lg sm:text-xl font-bold text-amber-900/80">
+                      Impasto
+                    </span>
+                  </div>
+
+                  <div
+                    id="p7-rolling-pin"
+                    class="hidden fixed pointer-events-none z-[70] -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
+                  >
+                    <div class="w-28 sm:w-32 h-6 rounded-full bg-gradient-to-b from-amber-300 via-amber-500 to-amber-700 border-2 border-zinc-950 shadow-xl flex items-center justify-between px-1">
+                      <span class="w-2.5 h-2.5 rounded-full bg-zinc-900"></span>
+                      <span class="text-[10px] font-bold text-zinc-950 tracking-wider">MATTARELLO</span>
+                      <span class="w-2.5 h-2.5 rounded-full bg-zinc-900"></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="p7-helper-msg" class="border-2 border-zinc-900 rounded-lg bg-white px-3 py-2 text-center text-xs sm:text-sm font-bold text-zinc-900">
+                  ${helperText}
+                </div>
+
+                <div class="flex items-center justify-center">
+                  <button
+                    type="button"
+                    id="p7-to-cook-btn"
+                    ${Math.round(rollPct) < 100 ? "disabled" : ""}
+                    class="sketch-btn sketch-btn-gold px-5 py-2 text-sm font-bold"
+                  >
+                    Metti sulla Piastra (30.0s) →
+                  </button>
+                </div>
+              </div>
+            `;
+
+            const padEl = container.querySelector("#p7-roll-pad");
+            const toCookBtn = container.querySelector("#p7-to-cook-btn");
+
+            const registerRollMove = (clientX, clientY) => {
+              if (wonTriggered || phase !== "roll" || !padEl) return;
+              const rect = padEl.getBoundingClientRect();
+              if (!rect.width || !rect.height) return;
+
+              const relX = (clientX - rect.left) / rect.width;
+              const relY = (clientY - rect.top) / rect.height;
+              if (relX < -0.1 || relX > 1.1 || relY < -0.1 || relY > 1.1) return;
+
+              if (lastRollPos) {
+                const dx = clientX - lastRollPos.x;
+                const dy = clientY - lastRollPos.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist > 3) {
+                  const col = Math.min(7, Math.max(0, Math.floor(Math.max(0, Math.min(0.999, relX)) * 8)));
+                  const row = Math.min(5, Math.max(0, Math.floor(Math.max(0, Math.min(0.999, relY)) * 6)));
+                  rolledCells.add(`${row},${col}`);
+                  const coveragePct = (rolledCells.size / 48) * 100;
+                  const strokeBoost = Math.min(4.5, dist * 0.055);
+                  rollPct = Math.min(100, Math.max(rollPct + strokeBoost, coveragePct));
+
+                  const msgEl = container.querySelector("#p7-helper-msg");
+                  if (rollPct >= 100) {
+                    rollPct = 100;
+                    helperText = "Piadina stesa al 100%! Ora clicca 'Metti sulla Piastra (30.0s)'.";
+                  } else {
+                    helperText = `Continua a passare il mattarello sull'impasto (${Math.round(rollPct)}%)...`;
+                  }
+                  if (msgEl) msgEl.textContent = helperText;
+                }
+              }
+
+              lastRollPos = { x: clientX, y: clientY };
+              updateRollDom(clientX, clientY, isRolling);
+            };
+
+            const onPadPointerDown = (e) => {
+              if (wonTriggered || phase !== "roll") return;
+              e.preventDefault();
+              isRolling = true;
+              lastRollPos = { x: e.clientX, y: e.clientY };
+              updateRollDom(e.clientX, e.clientY, true);
+            };
+
+            const onWinPointerMove = (e) => {
+              if (!isRolling || wonTriggered || phase !== "roll") return;
+              registerRollMove(e.clientX, e.clientY);
+            };
+
+            const onWinPointerUp = () => {
+              if (!isRolling) return;
+              isRolling = false;
+              lastRollPos = null;
+              updateRollDom(null, null, false);
+            };
+
+            const onNextClick = () => {
+              if (Math.round(rollPct) >= 100) {
+                startCookingPhase();
+              }
+            };
+
+            padEl.addEventListener("pointerdown", onPadPointerDown);
+            window.addEventListener("pointermove", onWinPointerMove);
+            window.addEventListener("pointerup", onWinPointerUp);
+            toCookBtn.addEventListener("click", onNextClick);
+
+            state.cleanupFn = () => {
+              isRolling = false;
+              stopCookTimer();
+              padEl.removeEventListener("pointerdown", onPadPointerDown);
+              window.removeEventListener("pointermove", onWinPointerMove);
+              window.removeEventListener("pointerup", onWinPointerUp);
+              toCookBtn.removeEventListener("click", onNextClick);
+            };
+            return;
+          }
+
+          if (phase === "cook") {
+            const pct = Math.min(100, Math.max(0, (cookElapsed / COOK_TOTAL_SEC) * 100));
+            const idealStartPct = (IDEAL_START_SEC / COOK_TOTAL_SEC) * 100;
+            const idealWidthPct = ((IDEAL_END_SEC - IDEAL_START_SEC) / COOK_TOTAL_SEC) * 100;
+            const info = getDonenessInfo(cookElapsed);
+
+            container.innerHTML = `
+              <div class="w-full max-w-lg flex flex-col gap-3 select-none">
+                <div class="border-2 border-zinc-900 rounded-xl bg-amber-50 p-3 shadow-sm">
+                  <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-zinc-900 mb-1.5">
+                    <span>Un giorno a lavoro • Fase 2/3: Cottura</span>
+                    <span>Timer: <span id="p7-cook-timer" class="text-red-900">${cookElapsed.toFixed(1)}s / ${COOK_TOTAL_SEC.toFixed(1)}s</span></span>
+                  </div>
+                  <div class="relative w-full h-4 bg-white border-2 border-zinc-900 rounded-full overflow-hidden">
+                    <div
+                      class="absolute top-0 bottom-0 bg-emerald-200/80 border-x border-emerald-700/60 pointer-events-none"
+                      style="left: ${idealStartPct.toFixed(1)}%; width: ${idealWidthPct.toFixed(1)}%;"
+                    ></div>
+                    <div id="p7-cook-bar" class="relative h-full bg-amber-400 transition-all duration-75" style="width: ${pct.toFixed(1)}%"></div>
+                  </div>
+                  <div class="flex items-center justify-between text-[11px] font-bold text-zinc-700 mt-1">
+                    <span>0.0s</span>
+                    <span class="text-emerald-800">Finestra ideale: ${IDEAL_START_SEC.toFixed(1)}s – ${IDEAL_END_SEC.toFixed(1)}s</span>
+                    <span>30.0s</span>
+                  </div>
+                </div>
+
+                <div class="w-full rounded-2xl border-2 border-zinc-900 bg-zinc-900 p-4 flex flex-col items-center justify-center gap-3 shadow-inner">
+                  <div class="w-48 h-48 sm:w-52 sm:h-52 rounded-full bg-zinc-800 border-4 border-zinc-700 flex items-center justify-center relative shadow-lg">
+                    <div
+                      id="p7-cook-disc"
+                      class="w-36 h-36 sm:w-40 sm:h-40 rounded-full border-2 flex items-center justify-center relative transition-colors duration-150"
+                      style="background: ${info.doughBg}; border-color: ${info.borderColor};"
+                    >
+                      <div
+                        id="p7-cook-spots"
+                        class="absolute inset-2 rounded-full pointer-events-none transition-opacity duration-150"
+                        style="opacity: ${info.spotsOpacity}; background-image: radial-gradient(rgba(69,26,3,0.55) 2px, transparent 2px), radial-gradient(rgba(24,24,27,0.45) 3px, transparent 3px); background-size: 18px 18px, 26px 26px; background-position: 0 0, 9px 11px;"
+                      ></div>
+                      <span class="handwritten-title text-base sm:text-lg font-bold text-zinc-900 bg-white/75 px-2.5 py-0.5 rounded-full border border-zinc-900/30">
+                        Piadina
+                      </span>
+                    </div>
+                  </div>
+
+                  <div id="p7-cook-status" class="text-xs sm:text-sm font-bold ${info.colorCls} bg-amber-50 px-3 py-1 rounded-full border border-zinc-900 text-center">
+                    ${info.label}
+                  </div>
+
+                  <div id="p7-cook-warning" class="${earlyNotice ? "" : "hidden"} text-xs font-bold text-amber-200 bg-amber-950/90 border border-amber-400/70 rounded-lg px-3 py-1 text-center">
+                    ${earlyNotice}
+                  </div>
+                </div>
+
+                <div id="p7-helper-msg" class="border-2 border-zinc-900 rounded-lg bg-white px-3 py-2 text-center text-xs sm:text-sm font-bold text-zinc-900">
+                  ${helperText}
+                </div>
+
+                <div class="flex items-center justify-center">
+                  <button
+                    type="button"
+                    id="p7-remove-btn"
+                    class="sketch-btn sketch-btn-gold px-6 py-2.5 text-sm sm:text-base font-bold"
+                  >
+                    🍽 Togli piadina
+                  </button>
+                </div>
+              </div>
+            `;
+
+            const removeBtn = container.querySelector("#p7-remove-btn");
+            const onRemoveClick = () => removePiadinaFromPan();
+            removeBtn.addEventListener("click", onRemoveClick);
+
+            state.cleanupFn = () => {
+              stopCookTimer();
+              removeBtn.removeEventListener("click", onRemoveClick);
+            };
+            return;
+          }
+
+          if (phase === "burned") {
+            container.innerHTML = `
+              <div class="w-full max-w-md flex flex-col items-center gap-3.5 text-center py-2">
+                <div class="w-full rounded-2xl border-2 border-red-900 bg-red-50 p-4 flex flex-col items-center gap-2.5">
+                  <div class="w-32 h-32 rounded-full border-4 border-stone-900 bg-stone-800 flex items-center justify-center shadow-inner text-4xl">
+                    🔥
+                  </div>
+                  <div class="handwritten-title text-2xl sm:text-3xl font-bold text-red-800">
+                    BRUCIATA!
+                  </div>
+                  <p class="text-xs sm:text-sm font-bold text-red-950">
+                    ${burnedReason}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  id="p7-restart-btn"
+                  class="sketch-btn sketch-btn-gold px-5 py-2 text-sm font-bold"
+                >
+                  ↺ Ricomincia Dall'Inizio
+                </button>
+              </div>
+            `;
+
+            const restartBtn = container.querySelector("#p7-restart-btn");
+            const onRestartClick = () => resetEntireGame();
+            restartBtn.addEventListener("click", onRestartClick);
+
+            state.cleanupFn = () => {
+              restartBtn.removeEventListener("click", onRestartClick);
+            };
+            return;
+          }
+
+          // Fase 3: Farcitura dopo la cottura (Salume -> Formaggio -> Salsa)
+          const stepTitle = toppingStep === "salume"
+            ? "1. Scegli il Salume"
+            : toppingStep === "formaggio"
+              ? "2. Scegli il Formaggio"
+              : toppingStep === "salsa"
+                ? "3. Scegli la Salsa"
+                : "Piadina Pronta!";
+
+          const currentOptions = toppingStep === "salume"
+            ? SALUMI_OPTIONS
+            : toppingStep === "formaggio"
+              ? FORMAGGI_OPTIONS
+              : SALSE_OPTIONS;
+
+          const optionsHtml = toppingStep === "ready"
+            ? ""
+            : currentOptions.map((opt) => `
+              <button
+                type="button"
+                data-opt-id="${opt.id}"
+                class="p7-opt-btn sketch-btn p-3 flex flex-col items-center justify-center gap-1 text-center"
+              >
+                <span class="text-2xl">${opt.icon}</span>
+                <span class="text-sm font-bold text-zinc-900">${opt.label}</span>
+                <span class="text-[11px] text-zinc-600">${opt.desc}</span>
+              </button>
+            `).join("");
+
+          const salumeObj = SALUMI_OPTIONS.find((s) => s.id === chosenSalume);
+          const formaggioObj = FORMAGGI_OPTIONS.find((f) => f.id === chosenFormaggio);
+          const salsaObj = SALSE_OPTIONS.find((sa) => sa.id === chosenSalsa);
+
+          container.innerHTML = `
+            <div class="w-full max-w-lg flex flex-col gap-3">
+              <div class="border-2 border-zinc-900 rounded-xl bg-amber-50 p-3 shadow-sm">
+                <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-zinc-900 mb-2">
+                  <span>Un giorno a lavoro • Fase 3/3: Farcitura</span>
+                  <span class="text-emerald-800">${stepTitle}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+                  <span class="px-2 py-0.5 rounded border ${salumeObj ? salumeObj.badgeClass : "bg-white border-zinc-400 text-zinc-500"}">
+                    Salume: ${salumeObj ? salumeObj.label : "..."}
+                  </span>
+                  <span class="px-2 py-0.5 rounded border ${formaggioObj ? formaggioObj.badgeClass : "bg-white border-zinc-400 text-zinc-500"}">
+                    Formaggio: ${formaggioObj ? formaggioObj.label : "..."}
+                  </span>
+                  <span class="px-2 py-0.5 rounded border ${salsaObj ? salsaObj.badgeClass : "bg-white border-zinc-400 text-zinc-500"}">
+                    Salsa: ${salsaObj ? salsaObj.label : "..."}
+                  </span>
+                </div>
+              </div>
+
+              <div class="w-full rounded-2xl border-2 border-zinc-900 bg-gradient-to-b from-amber-50 to-orange-100/70 p-4 flex flex-col items-center gap-2.5">
+                <div class="w-40 h-40 sm:w-44 sm:h-44 rounded-full border-2 border-amber-800 shadow-md flex flex-col items-center justify-center p-2 text-center"
+                     style="background: radial-gradient(circle at 38% 35%, #fde68a 0%, #f59e0b 75%, #d97706 100%);">
+                  <div class="text-2xl flex items-center gap-1">
+                    <span>${salumeObj ? salumeObj.icon : "🫓"}</span>
+                    ${formaggioObj ? `<span>${formaggioObj.icon}</span>` : ""}
+                    ${salsaObj ? `<span>${salsaObj.icon}</span>` : ""}
+                  </div>
+                  <div class="text-xs font-bold text-zinc-950 bg-white/80 px-2 py-0.5 rounded mt-1">
+                    ${salumeObj ? salumeObj.label : "Piadina dorata"}
+                  </div>
+                  ${formaggioObj ? `<div class="text-[11px] font-bold text-zinc-900 mt-0.5">+ ${formaggioObj.label}</div>` : ""}
+                  ${salsaObj ? `<div class="text-[11px] font-bold text-zinc-900 mt-0.5">+ ${salsaObj.label}</div>` : ""}
+                </div>
+              </div>
+
+              <div id="p7-helper-msg" class="border-2 border-zinc-900 rounded-lg bg-white px-3 py-2 text-center text-xs sm:text-sm font-bold text-zinc-900">
+                ${helperText}
+              </div>
+
+              ${toppingStep !== "ready" ? `
+                <div class="grid grid-cols-3 gap-2">
+                  ${optionsHtml}
+                </div>
+              ` : `
+                <div class="flex items-center justify-center">
+                  <button
+                    type="button"
+                    id="p7-finish-btn"
+                    class="sketch-btn sketch-btn-gold px-6 py-2.5 text-sm sm:text-base font-bold"
+                  >
+                    ✨ Completa Piadina e Sblocca Parola
+                  </button>
+                </div>
+              `}
+            </div>
+          `;
+
+          container.querySelectorAll(".p7-opt-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              if (wonTriggered) return;
+              const optId = btn.getAttribute("data-opt-id");
+              if (toppingStep === "salume") {
+                chosenSalume = optId;
+                toppingStep = "formaggio";
+                const found = SALUMI_OPTIONS.find((x) => x.id === optId);
+                helperText = `Salume ${found ? found.label : ""} aggiunto! Ora scegli tra Mozzarella, Edamer e Parmigiano.`;
+                renderCurrentPhase();
+              } else if (toppingStep === "formaggio") {
+                chosenFormaggio = optId;
+                toppingStep = "salsa";
+                const found = FORMAGGI_OPTIONS.find((x) => x.id === optId);
+                helperText = `Formaggio ${found ? found.label : ""} aggiunto! Ora scegli la salsa tra Ketchup, Maionese e Salsa rosa.`;
+                renderCurrentPhase();
+              } else if (toppingStep === "salsa") {
+                chosenSalsa = optId;
+                toppingStep = "ready";
+                const found = SALSE_OPTIONS.find((x) => x.id === optId);
+                helperText = `Salsa ${found ? found.label : ""} aggiunta! La tua piadina è pronta!`;
+                renderCurrentPhase();
+              }
+            });
+          });
+
+          const finishBtn = container.querySelector("#p7-finish-btn");
+          if (finishBtn) {
+            finishBtn.addEventListener("click", () => {
+              if (wonTriggered) return;
+              const isWinningCombo =
+                chosenSalume === "cotto" &&
+                chosenFormaggio === "edamer" &&
+                chosenSalsa === "maionese";
+
+              if (!isWinningCombo) {
+                resetEntireGame(
+                  "Combinazione sbagliata! Per vincere devi scegliere Cotto, Edamer e Maionese: hai perso e devi ricominciare dall'inizio."
+                );
+                return;
+              }
+
+              wonTriggered = true;
+              markDayWon(dayNum);
+            });
+          }
+
+          state.cleanupFn = () => {
+            stopCookTimer();
+          };
+        }
+
+        renderCurrentPhase();
+
+        state.cleanupFn = () => {
+          wonTriggered = true;
+          isRolling = false;
+          stopCookTimer();
+        };
       }
 
       // Gioco del 6 Dicembre: Speranza Viva (stile Fruit Ninja natalizio, senza contorno, senza timer, più lungo con 3 vite)
@@ -3195,7 +3847,7 @@
         };
       }
 
-      // Gioco del 1 Dicembre: Blackjack da tavolo (10€ -> 67€, parola "prova")
+      // Gioco del 1 Dicembre: Blackjack da tavolo (10€ -> 45€, parola "prova")
       function startBlackjackGame(container, dayNum) {
         const START_BANKROLL = 10;
         const TARGET_BANKROLL = 45;
