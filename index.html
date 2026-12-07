@@ -355,7 +355,7 @@
         { day: 5,  title: "Pixel Art Emz 64x64",         word: "Ems" },
         { day: 6,  title: "Speranza Viva",               word: "Zucchero" },
         { day: 7,  title: "Un giorno a lavoro",          word: "patapollo" },
-        { day: 8,  title: "La Stella nel Cielo",         word: "stella" },
+        { day: 8,  title: "Hoops Arcade",                word: "KFC" },
         { day: 9,  title: "I Pastori sulla Collina",     word: "pastori" },
         { day: 10, title: "I Magi in Viaggio",           word: "magi" },
         { day: 11, title: "La Città di Betlemme",        word: "betlemme" },
@@ -456,11 +456,6 @@
         const el = document.getElementById("clock-readout");
         if (!el) return;
 
-        if (state.unlockAll) {
-          el.textContent = "Modalità Test: Tutte le 24 caselle sono sbloccate";
-          return;
-        }
-
         const dStr = now.toLocaleDateString("it-IT", {
           weekday: "short",
           day: "numeric",
@@ -472,7 +467,7 @@
           minute: "2-digit",
           second: "2-digit"
         });
-        el.textContent = `${state.offsetMs !== 0 ? "Simulazione" : "Data attiva"}: ${dStr} — ${tStr}`;
+        el.textContent = `Data attiva: ${dStr} — ${tStr}`;
       }
 
       function renderCalendar() {
@@ -683,17 +678,572 @@
           return;
         }
 
+        if (dayNum === 8) {
+          startHoopsArcadeGame(body, dayNum);
+          return;
+        }
+
         startPlaceholderGame(body, dayNum, cfg);
+      }
+
+      // Gioco dell'8 Dicembre: Hoops Arcade (30 canestri in 2 minuti / 120s) -> parola "KFC"
+      function startHoopsArcadeGame(container, dayNum) {
+        const W = 500;
+        const H = 330;
+        const TARGET_BASKETS = 30;
+        const TOTAL_SECONDS = 120;
+        const GRAVITY = 960;
+        const BALL_R = 16;
+        const START_X = W * 0.5;
+        const START_Y = H - 56;
+        const RIM_Y = 112;
+        const RIM_HALF_W = 36;
+
+        let animId = null;
+        let lastTime = 0;
+        let wonTriggered = false;
+        let gameOver = false;
+
+        let baskets = 0;
+        let timeLeft = TOTAL_SECONDS;
+        let hoopCenterX = W * 0.5;
+        let hoopDir = 1;
+        let netWobble = 0;
+        let flashMsgTimer = 0;
+        let flashMsg = "";
+
+        let ball = {
+          x: START_X,
+          y: START_Y,
+          vx: 0,
+          vy: 0,
+          spin: 0,
+          angle: 0,
+          inFlight: false,
+          scoredThisShot: false,
+          wasAboveRim: false,
+          trail: []
+        };
+
+        let isAiming = false;
+        let aimStart = null;
+        let aimCurrent = null;
+        let statusBanner = "Trascina la palla verso il canestro e rilascia: servono 30 canestri in 2:00!";
+
+        function formatClock(sec) {
+          const s = Math.max(0, Math.ceil(sec));
+          const mm = String(Math.floor(s / 60)).padStart(2, "0");
+          const ss = String(s % 60).padStart(2, "0");
+          return `${mm}:${ss}`;
+        }
+
+        function resetBall() {
+          ball.x = START_X;
+          ball.y = START_Y;
+          ball.vx = 0;
+          ball.vy = 0;
+          ball.spin = 0;
+          ball.angle = 0;
+          ball.inFlight = false;
+          ball.scoredThisShot = false;
+          ball.wasAboveRim = false;
+          ball.trail = [];
+        }
+
+        function resetGame() {
+          baskets = 0;
+          timeLeft = TOTAL_SECONDS;
+          hoopCenterX = W * 0.5;
+          hoopDir = 1;
+          netWobble = 0;
+          flashMsgTimer = 0;
+          flashMsg = "";
+          isAiming = false;
+          aimStart = null;
+          aimCurrent = null;
+          resetBall();
+          statusBanner = "Trascina la palla verso il canestro e rilascia: servono 30 canestri in 2:00!";
+
+          if (gameOver) {
+            gameOver = false;
+            syncHud();
+            lastTime = performance.now();
+            animId = requestAnimationFrame(loop);
+          } else {
+            syncHud();
+          }
+        }
+
+        function handleWin() {
+          if (wonTriggered) return;
+          wonTriggered = true;
+          baskets = TARGET_BASKETS;
+          syncHud();
+          markDayWon(dayNum);
+        }
+
+        function syncHud() {
+          const bskEl = container.querySelector("#ha-baskets");
+          const timeEl = container.querySelector("#ha-timer");
+          const barEl = container.querySelector("#ha-bar");
+          const msgEl = container.querySelector("#ha-msg");
+          const retryBtn = container.querySelector("#ha-retry");
+
+          const pct = Math.min(100, Math.max(0, (baskets / TARGET_BASKETS) * 100));
+          if (bskEl) bskEl.textContent = `${baskets} / ${TARGET_BASKETS}`;
+          if (timeEl) {
+            timeEl.textContent = formatClock(timeLeft);
+            if (timeLeft <= 20 && !gameOver) {
+              timeEl.className = "text-red-700 font-bold animate-pulse";
+            } else {
+              timeEl.className = "text-amber-900 font-bold";
+            }
+          }
+          if (barEl) barEl.style.width = `${pct.toFixed(1)}%`;
+          if (msgEl) {
+            msgEl.textContent = statusBanner;
+            if (gameOver) {
+              msgEl.className = "border-2 border-red-900 rounded-lg bg-red-600 text-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold transition-colors";
+            } else {
+              msgEl.className = "border-2 border-zinc-900 rounded-lg bg-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-zinc-900 transition-colors";
+            }
+          }
+          if (retryBtn) {
+            if (gameOver) retryBtn.classList.remove("hidden");
+            else retryBtn.classList.add("hidden");
+          }
+        }
+
+        container.innerHTML = `
+          <div class="w-full max-w-lg flex flex-col gap-2.5 select-none">
+            <div class="border-2 border-zinc-900 rounded-xl bg-gradient-to-r from-orange-50 via-amber-50 to-emerald-50 p-2.5 shadow-sm">
+              <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-zinc-900 mb-1.5">
+                <span>Canestri: <span id="ha-baskets" class="text-emerald-800">0 / ${TARGET_BASKETS}</span></span>
+                <span>Tempo: <span id="ha-timer" class="text-amber-900">02:00</span></span>
+              </div>
+              <div class="w-full h-3 bg-white border-2 border-zinc-900 rounded-full overflow-hidden">
+                <div id="ha-bar" class="h-full bg-gradient-to-r from-orange-500 via-amber-500 to-emerald-600 transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="border-2 border-zinc-900 rounded-xl overflow-hidden bg-slate-950 shadow-inner relative">
+              <canvas id="ha-canvas" class="w-full h-auto block touch-none cursor-grab active:cursor-grabbing"></canvas>
+              <div id="ha-lose-overlay" class="hidden absolute inset-0 bg-red-950/80 flex flex-col items-center justify-center p-4 text-center pointer-events-none">
+                <div class="handwritten-title text-4xl sm:text-5xl font-bold text-red-500 drop-shadow-[0_3px_10px_rgba(0,0,0,0.85)]">
+                  TEMPO SCADUTO
+                </div>
+                <div class="text-xs sm:text-sm font-bold text-red-100 mt-1">
+                  Non hai raggiunto i 30 canestri in 2 minuti!
+                </div>
+              </div>
+            </div>
+
+            <div id="ha-msg" class="border-2 border-zinc-900 rounded-lg bg-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-zinc-900 transition-colors">
+              ${statusBanner}
+            </div>
+
+            <div class="flex items-center justify-center gap-2">
+              <button type="button" id="ha-retry" class="sketch-btn sketch-btn-gold px-4 py-1.5 text-xs sm:text-sm font-bold hidden">
+                Riprova
+              </button>
+            </div>
+          </div>
+        `;
+
+        const canvas = container.querySelector("#ha-canvas");
+        const loseOverlay = container.querySelector("#ha-lose-overlay");
+        const ctx = canvas ? canvas.getContext("2d") : null;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (canvas) {
+          canvas.width = W * dpr;
+          canvas.height = H * dpr;
+        }
+
+        function toCanvasCoords(clientX, clientY) {
+          if (!canvas) return null;
+          const rect = canvas.getBoundingClientRect();
+          if (!rect.width || !rect.height) return null;
+          return {
+            x: ((clientX - rect.left) / rect.width) * W,
+            y: ((clientY - rect.top) / rect.height) * H
+          };
+        }
+
+        function launchBallFromAim() {
+          if (!aimStart || !aimCurrent) {
+            resetBall();
+            return;
+          }
+          const dx = aimCurrent.x - aimStart.x;
+          const dy = aimCurrent.y - aimStart.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < 14) {
+            resetBall();
+            return;
+          }
+
+          let vx = dx * 3.35;
+          let vy = dy * 3.55;
+
+          if (vy > -380) {
+            const targetX = hoopCenterX;
+            const targetY = RIM_Y - 12;
+            const toX = targetX - ball.x;
+            const toY = targetY - ball.y;
+            const flightT = 0.68;
+            vx = toX / flightT;
+            vy = (toY - 0.5 * GRAVITY * flightT * flightT) / flightT;
+          }
+
+          const maxSpeed = 1220;
+          const spd = Math.hypot(vx, vy);
+          if (spd > maxSpeed) {
+            const scale = maxSpeed / spd;
+            vx *= scale;
+            vy *= scale;
+          }
+
+          ball.vx = vx;
+          ball.vy = vy;
+          ball.spin = (vx / 180) * 6.5;
+          ball.inFlight = true;
+          ball.scoredThisShot = false;
+          ball.wasAboveRim = false;
+          ball.trail = [];
+        }
+
+        function collideRimPost(px, py) {
+          const postR = 4.5;
+          const dx = ball.x - px;
+          const dy = ball.y - py;
+          const dist = Math.hypot(dx, dy);
+          const minDist = BALL_R + postR;
+          if (dist > 0 && dist < minDist) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            ball.x = px + nx * (minDist + 0.5);
+            ball.y = py + ny * (minDist + 0.5);
+            const vn = ball.vx * nx + ball.vy * ny;
+            if (vn < 0) {
+              const restitution = 0.72;
+              ball.vx = (ball.vx - (1 + restitution) * vn * nx) * 0.92;
+              ball.vy = (ball.vy - (1 + restitution) * vn * ny) * 0.92;
+              ball.spin += (ball.vx * ny - ball.vy * nx) * 0.012;
+            }
+          }
+        }
+
+        function update(dt) {
+          if (gameOver || wonTriggered) return;
+
+          timeLeft = Math.max(0, timeLeft - dt);
+          if (flashMsgTimer > 0) {
+            flashMsgTimer = Math.max(0, flashMsgTimer - dt);
+            if (flashMsgTimer === 0) flashMsg = "";
+          }
+          if (netWobble > 0) {
+            netWobble = Math.max(0, netWobble - dt * 5.5);
+          }
+
+          if (timeLeft <= 0) {
+            gameOver = true;
+            isAiming = false;
+            aimStart = null;
+            aimCurrent = null;
+            statusBanner = `TEMPO SCADUTO! Hai segnato ${baskets} / ${TARGET_BASKETS} canestri. Premi Riprova.`;
+            if (loseOverlay) loseOverlay.classList.remove("hidden");
+            syncHud();
+            return;
+          }
+
+          const moveFactor = baskets >= 2 ? Math.min(1, (baskets - 1) / 18) : 0;
+          const hoopSpeed = moveFactor * 125;
+          const margin = RIM_HALF_W + 42;
+          if (hoopSpeed > 0) {
+            hoopCenterX += hoopDir * hoopSpeed * dt;
+            if (hoopCenterX < margin) {
+              hoopCenterX = margin;
+              hoopDir = 1;
+            } else if (hoopCenterX > W - margin) {
+              hoopCenterX = W - margin;
+              hoopDir = -1;
+            }
+          }
+
+          if (ball.inFlight) {
+            ball.trail.push({ x: ball.x, y: ball.y });
+            if (ball.trail.length > 8) ball.trail.shift();
+
+            const subSteps = 3;
+            const subDt = dt / subSteps;
+
+            for (let s = 0; s < subSteps; s++) {
+              ball.x += ball.vx * subDt;
+              ball.y += ball.vy * subDt;
+              ball.vy += GRAVITY * subDt;
+              ball.angle += ball.spin * subDt;
+
+              if (ball.x - BALL_R < 14) {
+                ball.x = 14 + BALL_R;
+                ball.vx = Math.abs(ball.vx) * 0.74;
+              } else if (ball.x + BALL_R > W - 14) {
+                ball.x = W - 14 - BALL_R;
+                ball.vx = -Math.abs(ball.vx) * 0.74;
+              }
+
+              const leftRimX = hoopCenterX - RIM_HALF_W;
+              const rightRimX = hoopCenterX + RIM_HALF_W;
+              collideRimPost(leftRimX, RIM_Y);
+              collideRimPost(rightRimX, RIM_Y);
+
+              if (ball.y - BALL_R <= RIM_Y - 2) {
+                ball.wasAboveRim = true;
+              }
+
+              if (
+                !ball.scoredThisShot &&
+                ball.wasAboveRim &&
+                ball.vy > 0 &&
+                ball.y >= RIM_Y &&
+                ball.y <= RIM_Y + 18 &&
+                ball.x > leftRimX + 5 &&
+                ball.x < rightRimX - 5
+              ) {
+                ball.scoredThisShot = true;
+                baskets += 1;
+                netWobble = 1;
+                flashMsg = `CANESTRO! (${baskets}/${TARGET_BASKETS})`;
+                flashMsgTimer = 0.85;
+                statusBanner = `Canestro segnato! ${baskets} / ${TARGET_BASKETS} — Tempo rimasto: ${formatClock(timeLeft)}.`;
+
+                if (baskets >= TARGET_BASKETS) {
+                  handleWin();
+                  return;
+                }
+                syncHud();
+              }
+            }
+
+            if (ball.y - BALL_R > H + 26 || ball.x < -50 || ball.x > W + 50) {
+              if (!ball.scoredThisShot) {
+                statusBanner = `Fuori! ${baskets} / ${TARGET_BASKETS} canestri — Tempo: ${formatClock(timeLeft)}.`;
+                syncHud();
+              }
+              resetBall();
+            }
+          }
+
+          syncHud();
+        }
+
+        function draw() {
+          ctx.save();
+          ctx.scale(dpr, dpr);
+
+          const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+          bgGrad.addColorStop(0, "#10182b");
+          bgGrad.addColorStop(0.65, "#1b263b");
+          bgGrad.addColorStop(1, "#3b2314");
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(0, 0, W, H);
+
+          ctx.fillStyle = "#5c3317";
+          ctx.fillRect(0, H - 20, W, 20);
+          ctx.strokeStyle = "rgba(255, 228, 181, 0.25)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, H - 20);
+          ctx.lineTo(W, H - 20);
+          ctx.stroke();
+
+          const leftRimX = hoopCenterX - RIM_HALF_W;
+          const rightRimX = hoopCenterX + RIM_HALF_W;
+
+          ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(hoopCenterX - 54, RIM_Y - 56, 108, 52, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = "#ef4444";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(hoopCenterX - 24, RIM_Y - 34, 48, 24);
+
+          const swayOffset = Math.sin(netWobble * Math.PI * 3) * netWobble * 8;
+          ctx.strokeStyle = "rgba(241, 245, 249, 0.85)";
+          ctx.lineWidth = 1.6;
+          for (let i = 0; i <= 5; i++) {
+            const topX = leftRimX + (i / 5) * (RIM_HALF_W * 2);
+            const botX = hoopCenterX - RIM_HALF_W * 0.65 + (i / 5) * (RIM_HALF_W * 1.3) + swayOffset;
+            ctx.beginPath();
+            ctx.moveTo(topX, RIM_Y + 2);
+            ctx.lineTo(botX, RIM_Y + 34);
+            ctx.stroke();
+          }
+
+          ctx.strokeStyle = "#f97316";
+          ctx.lineWidth = 4.5;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(leftRimX, RIM_Y);
+          ctx.lineTo(rightRimX, RIM_Y);
+          ctx.stroke();
+
+          if (isAiming && aimStart && aimCurrent && !ball.inFlight) {
+            const dx = aimCurrent.x - aimStart.x;
+            const dy = aimCurrent.y - aimStart.y;
+            let vx = dx * 3.35;
+            let vy = dy * 3.55;
+            if (vy > -380) {
+              const flightT = 0.68;
+              vx = (hoopCenterX - ball.x) / flightT;
+              vy = ((RIM_Y - 12 - ball.y) - 0.5 * GRAVITY * flightT * flightT) / flightT;
+            }
+            const spd = Math.hypot(vx, vy);
+            if (spd > 1220) {
+              const sc = 1220 / spd;
+              vx *= sc;
+              vy *= sc;
+            }
+
+            ctx.save();
+            ctx.fillStyle = "rgba(253, 224, 71, 0.78)";
+            for (let step = 1; step <= 7; step++) {
+              const t = step * 0.065;
+              const px = ball.x + vx * t;
+              const py = ball.y + vy * t + 0.5 * GRAVITY * t * t;
+              ctx.beginPath();
+              ctx.arc(px, py, Math.max(2, 5.5 - step * 0.55), 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+
+          for (let i = 0; i < ball.trail.length; i++) {
+            const tr = ball.trail[i];
+            const ratio = (i + 1) / ball.trail.length;
+            ctx.fillStyle = `rgba(251, 146, 60, ${ratio * 0.25})`;
+            ctx.beginPath();
+            ctx.arc(tr.x, tr.y, BALL_R * ratio * 0.75, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.save();
+          ctx.translate(ball.x, ball.y);
+          ctx.rotate(ball.angle);
+          ctx.fillStyle = "#ea580c";
+          ctx.strokeStyle = "#18181b";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, BALL_R, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = "#27272a";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(-BALL_R + 1, 0);
+          ctx.lineTo(BALL_R - 1, 0);
+          ctx.moveTo(0, -BALL_R + 1);
+          ctx.lineTo(0, BALL_R - 1);
+          ctx.stroke();
+          ctx.restore();
+
+          if (flashMsg && flashMsgTimer > 0) {
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, flashMsgTimer * 1.4);
+            ctx.font = 'bold 20px "Patrick Hand", sans-serif';
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#fef08a";
+            ctx.strokeStyle = "#09090b";
+            ctx.lineWidth = 4;
+            ctx.strokeText(flashMsg, W * 0.5, RIM_Y + 64);
+            ctx.fillText(flashMsg, W * 0.5, RIM_Y + 64);
+            ctx.restore();
+          }
+
+          ctx.restore();
+        }
+
+        const onPointerDown = (e) => {
+          if (gameOver || wonTriggered || ball.inFlight) return;
+          e.preventDefault();
+          const pt = toCanvasCoords(e.clientX, e.clientY);
+          if (!pt) return;
+          isAiming = true;
+          aimStart = pt;
+          aimCurrent = pt;
+        };
+
+        const onPointerMove = (e) => {
+          if (!isAiming || gameOver || wonTriggered || ball.inFlight) return;
+          const pt = toCanvasCoords(e.clientX, e.clientY);
+          if (!pt) return;
+          aimCurrent = pt;
+        };
+
+        const onPointerUp = (e) => {
+          if (!isAiming) return;
+          const pt = toCanvasCoords(e.clientX, e.clientY);
+          if (pt) aimCurrent = pt;
+          isAiming = false;
+          if (!gameOver && !wonTriggered && !ball.inFlight) {
+            launchBallFromAim();
+          }
+          aimStart = null;
+          aimCurrent = null;
+        };
+
+        const retryBtn = container.querySelector("#ha-retry");
+        const onRetry = () => {
+          if (loseOverlay) loseOverlay.classList.add("hidden");
+          resetGame();
+        };
+
+        if (canvas) canvas.addEventListener("pointerdown", onPointerDown);
+        window.addEventListener("pointermove", onPointerMove);
+        window.addEventListener("pointerup", onPointerUp);
+        if (retryBtn) retryBtn.addEventListener("click", onRetry);
+
+        function loop(nowMs) {
+          if (wonTriggered || gameOver) return;
+          if (!lastTime) lastTime = nowMs;
+          const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastTime) / 1000));
+          lastTime = nowMs;
+
+          update(dt);
+          draw();
+
+          if (!wonTriggered && !gameOver) {
+            animId = requestAnimationFrame(loop);
+          }
+        }
+
+        syncHud();
+        draw();
+        lastTime = performance.now();
+        animId = requestAnimationFrame(loop);
+
+        state.cleanupFn = () => {
+          wonTriggered = true;
+          gameOver = true;
+          isAiming = false;
+          if (animId) cancelAnimationFrame(animId);
+          if (canvas) canvas.removeEventListener("pointerdown", onPointerDown);
+          window.removeEventListener("pointermove", onPointerMove);
+          window.removeEventListener("pointerup", onPointerUp);
+          if (retryBtn) retryBtn.removeEventListener("click", onRetry);
+        };
       }
 
       // Gioco del 7 Dicembre: Un giorno a lavoro - Cooking Mama della Piadina -> parola "patapollo"
       function startPiadinaCookingMamaGame(container, dayNum) {
-        // Durata totale della cottura sulla piastra: 30 secondi (0.0s -> 30.0s)
         const COOK_TOTAL_SEC = 30;
-        // Finestra ideale per togliere la piadina ben cotta (tra 18.0s e 26.0s)
         const IDEAL_START_SEC = 18.0;
         const IDEAL_END_SEC = 26.0;
-        // Soglia oltre la quale la piadina si brucia (o a 30.0s se non tolta)
         const BURN_THRESHOLD_SEC = 28.0;
 
         const SALUMI_OPTIONS = [
@@ -714,8 +1264,7 @@
           { id: "salsa_rosa", label: "Salsa rosa", icon: "🍶", desc: "Avvolgente e sfiziosa", badgeClass: "bg-orange-100 border-orange-700 text-orange-950" }
         ];
 
-        // Stato globale del gioco del 7 dicembre ("Un giorno a lavoro")
-        let phase = "roll"; // "roll" | "cook" | "burned" | "toppings"
+        let phase = "roll";
         let rollPct = 0;
         let isRolling = false;
         let lastRollPos = null;
@@ -727,7 +1276,7 @@
         let burnedReason = "";
         let earlyNotice = "";
 
-        let toppingStep = "salume"; // "salume" | "formaggio" | "salsa" | "ready"
+        let toppingStep = "salume";
         let chosenSalume = null;
         let chosenFormaggio = null;
         let chosenSalsa = null;
@@ -1181,7 +1730,6 @@
             return;
           }
 
-          // Fase 3: Farcitura dopo la cottura (Salume -> Formaggio -> Salsa)
           const stepTitle = toppingStep === "salume"
             ? "1. Scegli il Salume"
             : toppingStep === "formaggio"
@@ -1333,7 +1881,7 @@
         };
       }
 
-      // Gioco del 6 Dicembre: Speranza Viva (stile Fruit Ninja natalizio, senza contorno, senza timer, più lungo con 3 vite)
+      // Gioco del 6 Dicembre: Speranza Viva -> parola "Zucchero"
       function startSperanzaVivaGame(container, dayNum) {
         const W = 500;
         const H = 310;
@@ -4765,50 +5313,49 @@
                   type="button"
                   data-r="${r}"
                   data-c="${c}"
+                  aria-label="Cella ${r + 1}, ${c + 1}"
                   class="bb-cell aspect-square w-full rounded-md ${cellCls} transition-colors cursor-pointer"
-                  aria-label="Cella ${r + 1},${c + 1}"
                 ></button>
               `;
             }
           }
 
-          const trayHtml = tray.map((piece, idx) => renderPiecePreview(piece, idx, idx === selectedPieceIdx)).join("");
+          const trayHtml = tray
+            .map((piece, idx) => (piece ? renderPiecePreview(piece, idx, idx === selectedPieceIdx) : ""))
+            .join("");
 
           container.innerHTML = `
             <div class="w-full max-w-md flex flex-col gap-3">
-              <div class="border-2 border-zinc-900 rounded-xl bg-amber-50 p-2.5 shadow-sm">
+              <div class="border-2 border-zinc-900 rounded-xl bg-amber-50 p-3 shadow-sm">
                 <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-zinc-900 mb-1.5">
-                  <span>Punteggio: <span class="text-indigo-900">${score}</span></span>
-                  <span>Obiettivo: <span class="text-emerald-800">${TARGET_SCORE}</span></span>
+                  <span>Punteggio: <span class="text-emerald-800">${score} / ${TARGET_SCORE}</span></span>
+                  <span>Righe/Colonne: <span class="text-amber-900">+150 pt</span></span>
                 </div>
                 <div class="w-full h-3 bg-white border-2 border-zinc-900 rounded-full overflow-hidden">
-                  <div class="h-full bg-gradient-to-r from-indigo-500 via-sky-500 to-emerald-500 transition-all duration-150" style="width: ${pct}%"></div>
+                  <div class="h-full bg-gradient-to-r from-amber-500 to-emerald-600 transition-all duration-200" style="width: ${pct}%"></div>
                 </div>
               </div>
 
-              <div class="bb-board-shell rounded-2xl p-2.5 sm:p-3">
-                <div class="grid grid-cols-8 gap-1 sm:gap-1.5 aspect-square w-full">
-                  ${boardCellsHtml}
-                </div>
+              <div class="bb-board-shell w-full aspect-square max-w-[360px] mx-auto rounded-2xl p-2.5 sm:p-3 grid grid-cols-8 grid-rows-8 gap-1.5">
+                ${boardCellsHtml}
               </div>
 
-              <div class="border-2 border-zinc-900 rounded-lg bg-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-zinc-900">
+              <div class="border-2 border-zinc-900 rounded-xl bg-white px-3 py-2 text-center text-xs sm:text-sm font-bold text-zinc-900 shadow-sm">
                 ${infoText}
               </div>
 
-              <div class="border-2 border-zinc-900 rounded-xl bg-amber-50/75 p-2.5">
-                <div class="flex items-center justify-center gap-2.5 sm:gap-3 flex-wrap min-h-[86px]">
+              <div class="border-2 border-zinc-900 rounded-2xl bg-gradient-to-b from-amber-50 to-amber-100/80 p-3 flex flex-col items-center gap-2 shadow-sm">
+                <div class="text-xs font-bold text-zinc-800">Blocchi disponibili (trascina o tocca per selezionare)</div>
+                <div class="flex items-center justify-center gap-2.5 sm:gap-3 flex-wrap min-h-[82px]">
                   ${trayHtml}
                 </div>
               </div>
 
-              ${noMoves ? `
-                <div class="flex justify-center">
-                  <button type="button" id="bb-restart" class="sketch-btn sketch-btn-gold px-4 py-1.5 text-xs sm:text-sm font-bold">
-                    Ricomincia
-                  </button>
-                </div>
-              ` : ""}
+              <div class="flex items-center justify-center gap-2">
+                <button type="button" id="bb-restart" class="sketch-btn ${noMoves ? "sketch-btn-gold" : ""} px-4 py-1.5 text-xs sm:text-sm font-bold">
+                  ↺ Ricomincia
+                </button>
+              </div>
             </div>
           `;
 
@@ -4819,57 +5366,172 @@
         resetGame();
 
         state.cleanupFn = () => {
-          hoverCell = null;
+          draggingPieceIdx = null;
+          dragPointerMoved = false;
+          suppressNextClick = false;
           removeDragGhost();
           detachContainerListeners();
+          grid = [];
+          tray = [];
         };
       }
 
-      // Base per i giorni successivi
+      // Mini-gioco di completamento per i giorni 9 - 24
       function startPlaceholderGame(container, dayNum, cfg) {
-        container.innerHTML = `
-          <div class="w-full max-w-md text-center py-4 px-2 flex flex-col items-center gap-4">
-            <div class="border-2 border-zinc-900 rounded-lg bg-amber-50 p-4 w-full">
-              <div class="text-sm font-bold text-zinc-700 mb-1">Giorno ${dayNum} Dicembre</div>
-              <div class="handwritten-title text-2xl font-bold text-zinc-900 mb-2">${cfg.title}</div>
-              <p class="text-sm text-zinc-700">
-                Mini-gioco dell'Avvento pronto per essere completato.
+        const word = String(cfg.word || "").toLowerCase();
+        const len = word.length;
+        let currentGuess = "";
+        let statusMsg = "Completa la parola del giorno per sbloccare la ricompensa.";
+
+        function renderMiniGame() {
+          let slotsHtml = "";
+          for (let i = 0; i < len; i++) {
+            const ch = currentGuess[i] ? currentGuess[i].toUpperCase() : "";
+            const isNext = i === currentGuess.length;
+            const boxStyle = ch
+              ? "bg-amber-100 border-zinc-900 text-zinc-900"
+              : isNext
+                ? "bg-white border-red-800 text-zinc-400"
+                : "bg-zinc-50 border-zinc-400 text-zinc-400";
+
+            slotsHtml += `
+              <div class="w-8 h-10 sm:w-9 sm:h-11 rounded border-2 ${boxStyle} flex items-center justify-center handwritten-title text-xl sm:text-2xl font-bold select-none">
+                ${ch}
+              </div>
+            `;
+          }
+
+          container.innerHTML = `
+            <div class="w-full max-w-md flex flex-col items-center gap-4 text-center py-2">
+              <div class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-100 border border-zinc-900 text-zinc-900">
+                ${dayNum} Dicembre • Parola da ${len} ${len === 1 ? "lettera" : "lettere"}
+              </div>
+
+              <div class="handwritten-title text-xl sm:text-2xl font-bold text-zinc-900">
+                ${cfg.title}
+              </div>
+
+              <div class="flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap my-1">
+                ${slotsHtml}
+              </div>
+
+              <div class="w-full max-w-xs flex flex-col gap-2">
+                <input
+                  id="mini-word-input"
+                  type="text"
+                  maxlength="${len}"
+                  value="${currentGuess}"
+                  placeholder="Scrivi la parola..."
+                  autocomplete="off"
+                  autocapitalize="none"
+                  class="w-full px-3 py-2 text-center text-base font-bold border-2 border-zinc-900 rounded-lg bg-white text-zinc-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+                <div class="flex items-center justify-center gap-2">
+                  <button type="button" id="mini-hint-btn" class="sketch-btn px-3 py-1.5 text-xs sm:text-sm font-bold">
+                    💡 Lettera
+                  </button>
+                  <button type="button" id="mini-clear-btn" class="sketch-btn px-3 py-1.5 text-xs sm:text-sm font-bold">
+                    Cancella
+                  </button>
+                  <button type="button" id="mini-check-btn" class="sketch-btn sketch-btn-gold px-4 py-1.5 text-xs sm:text-sm font-bold">
+                    Conferma
+                  </button>
+                </div>
+              </div>
+
+              <p id="mini-feedback" class="text-xs sm:text-sm font-bold text-zinc-700 min-h-[20px]">
+                ${statusMsg}
               </p>
             </div>
+          `;
 
-            <button type="button" id="btn-complete-day" class="sketch-btn sketch-btn-gold px-5 py-2 text-base font-bold">
-              Completa Giorno ${dayNum}
-            </button>
-          </div>
-        `;
+          const inputEl = container.querySelector("#mini-word-input");
+          const hintBtn = container.querySelector("#mini-hint-btn");
+          const clearBtn = container.querySelector("#mini-clear-btn");
+          const checkBtn = container.querySelector("#mini-check-btn");
 
-        const btn = document.getElementById("btn-complete-day");
-        if (btn) {
-          btn.addEventListener("click", () => markDayWon(dayNum));
+          function verifyGuess() {
+            const cleaned = (inputEl ? inputEl.value : currentGuess).trim().toLowerCase();
+            currentGuess = cleaned;
+            if (!cleaned) {
+              statusMsg = "Inserisci una parola prima di confermare.";
+              renderMiniGame();
+              return;
+            }
+            if (cleaned === word) {
+              markDayWon(dayNum);
+            } else {
+              statusMsg = "Parola non corrispondente. Riprova o chiedi una lettera!";
+              renderMiniGame();
+            }
+          }
+
+          if (inputEl) {
+            inputEl.focus();
+            inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
+            inputEl.addEventListener("input", () => {
+              currentGuess = inputEl.value.slice(0, len);
+              inputEl.value = currentGuess;
+              renderMiniGame();
+            });
+            inputEl.addEventListener("keydown", (e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                verifyGuess();
+              }
+            });
+          }
+
+          if (hintBtn) {
+            hintBtn.addEventListener("click", () => {
+              if (currentGuess.length < len) {
+                const nextChar = word[currentGuess.length];
+                const prefixMatches = word.startsWith(currentGuess.toLowerCase());
+                currentGuess = (prefixMatches ? currentGuess.toLowerCase() : word.slice(0, currentGuess.length)) + nextChar;
+                statusMsg = `Aggiunta la lettera "${nextChar.toUpperCase()}".`;
+                renderMiniGame();
+              } else {
+                verifyGuess();
+              }
+            });
+          }
+
+          if (clearBtn) {
+            clearBtn.addEventListener("click", () => {
+              currentGuess = "";
+              statusMsg = "Campo svuotato.";
+              renderMiniGame();
+            });
+          }
+
+          if (checkBtn) {
+            checkBtn.addEventListener("click", verifyGuess);
+          }
         }
+
+        renderMiniGame();
+
+        state.cleanupFn = () => {
+          currentGuess = "";
+        };
       }
 
-      function initControls() {
-        document.getElementById("modal-close-btn").addEventListener("click", closeModal);
-
-        document.getElementById("modal-backdrop").addEventListener("click", (e) => {
-          if (e.target.id === "modal-backdrop") {
-            closeModal();
-          }
-        });
-
-        document.addEventListener("keydown", (e) => {
-          if (e.key === "Escape") {
-            closeModal();
-          }
-        });
-      }
+      document.getElementById("modal-close-btn").addEventListener("click", closeModal);
+      document.getElementById("modal-backdrop").addEventListener("click", (e) => {
+        if (e.target.id === "modal-backdrop") {
+          closeModal();
+        }
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeModal();
+        }
+      });
 
       loadWonDays();
-      initControls();
       renderCalendar();
       updateClockReadout();
-      setInterval(tick, 250);
+      setInterval(tick, 1000);
     })();
   </script>
 </body>
