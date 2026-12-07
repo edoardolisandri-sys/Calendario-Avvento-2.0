@@ -310,7 +310,7 @@
   </main>
 
   <!-- Controlli in basso -->
-  <footer class="w-full max-w-md sm:max-w-xl mt-6 sketch-sheet p-4 text-center">
+  <footer class="w-full max-w-md sm:max-w-xl mt-6 sketch-sheet p-4 text-center flex flex-col items-center gap-2.5">
     <div id="clock-readout" class="text-xs sm:text-sm font-bold text-zinc-800">
       Data attiva: --
     </div>
@@ -355,7 +355,7 @@
         { day: 5,  title: "Pixel Art Emz 64x64",         word: "Ems" },
         { day: 6,  title: "Speranza Viva",               word: "Zucchero" },
         { day: 7,  title: "Un giorno a lavoro",          word: "patapollo" },
-        { day: 8,  title: "Hoops Arcade",                word: "KFC" },
+        { day: 8,  title: "Hoops Arcade: 30 Canestri",   word: "stella" },
         { day: 9,  title: "I Pastori sulla Collina",     word: "pastori" },
         { day: 10, title: "I Magi in Viaggio",           word: "magi" },
         { day: 11, title: "La Città di Betlemme",        word: "betlemme" },
@@ -380,7 +380,6 @@
       const state = {
         wonDays: {},
         offsetMs: 0,
-        unlockAll: false,
         cleanupFn: null
       };
 
@@ -467,7 +466,7 @@
           minute: "2-digit",
           second: "2-digit"
         });
-        el.textContent = `Data attiva: ${dStr} — ${tStr}`;
+        el.textContent = `${state.offsetMs !== 0 ? "Simulazione" : "Data attiva"}: ${dStr} — ${tStr}`;
       }
 
       function renderCalendar() {
@@ -478,7 +477,7 @@
         DAYS_CONFIG.forEach((item, idx) => {
           const won = isDayWon(item.day);
           const msLeft = getMidnightForDay(item.day, now).getTime() - now.getTime();
-          const unlocked = state.unlockAll || won || msLeft <= 0;
+          const unlocked = won || msLeft <= 0;
           const icon = item.day === 24 ? "🌟" : DAY_ICONS[idx % DAY_ICONS.length];
 
           const group = document.createElement("div");
@@ -547,7 +546,7 @@
         let anyUnlockedNow = false;
 
         DAYS_CONFIG.forEach((item) => {
-          if (isDayWon(item.day) || state.unlockAll) return;
+          if (isDayWon(item.day)) return;
           const msLeft = getMidnightForDay(item.day, now).getTime() - now.getTime();
           const card = document.getElementById(`card-${item.day}`);
           const timerEl = document.getElementById(`timer-${item.day}`);
@@ -623,7 +622,7 @@
 
         const now = getNow();
         const msLeft = getMidnightForDay(dayNum, now).getTime() - now.getTime();
-        const unlocked = state.unlockAll || isDayWon(dayNum) || msLeft <= 0;
+        const unlocked = isDayWon(dayNum) || msLeft <= 0;
         if (!unlocked) return;
 
         const backdrop = document.getElementById("modal-backdrop");
@@ -686,18 +685,14 @@
         startPlaceholderGame(body, dayNum, cfg);
       }
 
-      // Gioco dell'8 Dicembre: Hoops Arcade (30 canestri in 2 minuti / 120s) -> parola "KFC"
+      // Gioco dell'8 Dicembre: Hoops Arcade (16 canestri in 2 minuti -> parola "stella")
       function startHoopsArcadeGame(container, dayNum) {
         const W = 500;
-        const H = 330;
-        const TARGET_BASKETS = 30;
-        const TOTAL_SECONDS = 120;
-        const GRAVITY = 960;
-        const BALL_R = 16;
-        const START_X = W * 0.5;
-        const START_Y = H - 56;
-        const RIM_Y = 112;
-        const RIM_HALF_W = 36;
+        const H = 360;
+        const GOAL_BASKETS = 16;
+        const TOTAL_TIME_SEC = 120; // 2 minuti esatti (02:00)
+        const GRAVITY = 1040;
+        const BALL_RADIUS = 20;
 
         let animId = null;
         let lastTime = 0;
@@ -705,65 +700,117 @@
         let gameOver = false;
 
         let baskets = 0;
-        let timeLeft = TOTAL_SECONDS;
-        let hoopCenterX = W * 0.5;
-        let hoopDir = 1;
-        let netWobble = 0;
-        let flashMsgTimer = 0;
-        let flashMsg = "";
+        let timeLeft = TOTAL_TIME_SEC;
+        let streak = 0;
+        let statusText = "Trascina la palla verso il canestro e rilascia: 16 canestri in 2 minuti!";
 
-        let ball = {
-          x: START_X,
-          y: START_Y,
+        // Posizione e movimento del tabellone/canestro
+        const HOOP_BASE_X = W * 0.5;
+        const HOOP_Y = 128;
+        const RIM_HALF_W = 36;
+        let hoopX = HOOP_BASE_X;
+        let hoopPhase = 0;
+        let netShake = 0;
+        let scoreFlashTimer = 0;
+        let lastScoreType = "CANESTRO!";
+
+        // Stato della palla da basket
+        const ball = {
+          x: W * 0.5,
+          y: H - 46,
+          prevX: W * 0.5,
+          prevY: H - 46,
           vx: 0,
           vy: 0,
-          spin: 0,
-          angle: 0,
+          rotation: 0,
+          angVel: 0,
           inFlight: false,
           scoredThisShot: false,
-          wasAboveRim: false,
+          aboveRimVisited: false,
+          flightTime: 0,
           trail: []
         };
 
-        let isAiming = false;
-        let aimStart = null;
-        let aimCurrent = null;
-        let statusBanner = "Trascina la palla verso il canestro e rilascia: servono 30 canestri in 2:00!";
+        // Stato trascinamento / swipe
+        let isDragging = false;
+        let dragStart = null;
+        let dragCurrent = null;
 
         function formatClock(sec) {
-          const s = Math.max(0, Math.ceil(sec));
-          const mm = String(Math.floor(s / 60)).padStart(2, "0");
-          const ss = String(s % 60).padStart(2, "0");
-          return `${mm}:${ss}`;
+          const clamped = Math.max(0, Math.ceil(sec));
+          const mins = Math.floor(clamped / 60);
+          const rem = clamped % 60;
+          return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
         }
 
-        function resetBall() {
-          ball.x = START_X;
-          ball.y = START_Y;
+        function resetBallToReady() {
+          const offsetRange = baskets >= 16 ? 125 : baskets >= 8 ? 85 : 40;
+          const randomOffset = (Math.random() - 0.5) * 2 * offsetRange;
+          ball.x = Math.max(58, Math.min(W - 58, W * 0.5 + randomOffset));
+          ball.y = H - 46;
+          ball.prevX = ball.x;
+          ball.prevY = ball.y;
           ball.vx = 0;
           ball.vy = 0;
-          ball.spin = 0;
-          ball.angle = 0;
+          ball.angVel = 0;
           ball.inFlight = false;
           ball.scoredThisShot = false;
-          ball.wasAboveRim = false;
+          ball.aboveRimVisited = false;
+          ball.flightTime = 0;
           ball.trail = [];
         }
 
-        function resetGame() {
-          baskets = 0;
-          timeLeft = TOTAL_SECONDS;
-          hoopCenterX = W * 0.5;
-          hoopDir = 1;
-          netWobble = 0;
-          flashMsgTimer = 0;
-          flashMsg = "";
-          isAiming = false;
-          aimStart = null;
-          aimCurrent = null;
-          resetBall();
-          statusBanner = "Trascina la palla verso il canestro e rilascia: servono 30 canestri in 2:00!";
+        function syncHud() {
+          const scoreEl = container.querySelector("#hp-score");
+          const timeEl = container.querySelector("#hp-time");
+          const barEl = container.querySelector("#hp-bar");
+          const msgEl = container.querySelector("#hp-msg");
+          const retryBtn = container.querySelector("#hp-retry");
+          const loseOverlay = container.querySelector("#hp-lose-overlay");
 
+          const pct = Math.min(100, Math.max(0, (baskets / GOAL_BASKETS) * 100));
+          if (scoreEl) scoreEl.textContent = `${baskets} / ${GOAL_BASKETS}`;
+          if (timeEl) {
+            timeEl.textContent = formatClock(timeLeft);
+            timeEl.className = timeLeft <= 15 && !gameOver
+              ? "text-red-600 animate-pulse"
+              : "text-amber-900";
+          }
+          if (barEl) barEl.style.width = `${pct.toFixed(1)}%`;
+
+          if (msgEl) {
+            msgEl.textContent = statusText;
+            if (gameOver) {
+              msgEl.className = "border-2 border-red-900 rounded-lg bg-red-600 text-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold transition-colors";
+            } else {
+              msgEl.className = "border-2 border-zinc-900 rounded-lg bg-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-zinc-900 transition-colors";
+            }
+          }
+
+          if (retryBtn) {
+            if (gameOver) retryBtn.classList.remove("hidden");
+            else retryBtn.classList.add("hidden");
+          }
+
+          if (loseOverlay) {
+            if (gameOver) loseOverlay.classList.remove("hidden");
+            else loseOverlay.classList.add("hidden");
+          }
+        }
+
+        function restartGame() {
+          baskets = 0;
+          timeLeft = TOTAL_TIME_SEC;
+          streak = 0;
+          hoopX = HOOP_BASE_X;
+          hoopPhase = 0;
+          netShake = 0;
+          scoreFlashTimer = 0;
+          isDragging = false;
+          dragStart = null;
+          dragCurrent = null;
+          statusText = "Nuova partita! Fai 16 canestri entro 02:00.";
+          resetBallToReady();
           if (gameOver) {
             gameOver = false;
             syncHud();
@@ -777,81 +824,48 @@
         function handleWin() {
           if (wonTriggered) return;
           wonTriggered = true;
-          baskets = TARGET_BASKETS;
+          baskets = GOAL_BASKETS;
           syncHud();
           markDayWon(dayNum);
         }
 
-        function syncHud() {
-          const bskEl = container.querySelector("#ha-baskets");
-          const timeEl = container.querySelector("#ha-timer");
-          const barEl = container.querySelector("#ha-bar");
-          const msgEl = container.querySelector("#ha-msg");
-          const retryBtn = container.querySelector("#ha-retry");
-
-          const pct = Math.min(100, Math.max(0, (baskets / TARGET_BASKETS) * 100));
-          if (bskEl) bskEl.textContent = `${baskets} / ${TARGET_BASKETS}`;
-          if (timeEl) {
-            timeEl.textContent = formatClock(timeLeft);
-            if (timeLeft <= 20 && !gameOver) {
-              timeEl.className = "text-red-700 font-bold animate-pulse";
-            } else {
-              timeEl.className = "text-amber-900 font-bold";
-            }
-          }
-          if (barEl) barEl.style.width = `${pct.toFixed(1)}%`;
-          if (msgEl) {
-            msgEl.textContent = statusBanner;
-            if (gameOver) {
-              msgEl.className = "border-2 border-red-900 rounded-lg bg-red-600 text-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold transition-colors";
-            } else {
-              msgEl.className = "border-2 border-zinc-900 rounded-lg bg-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-zinc-900 transition-colors";
-            }
-          }
-          if (retryBtn) {
-            if (gameOver) retryBtn.classList.remove("hidden");
-            else retryBtn.classList.add("hidden");
-          }
-        }
-
         container.innerHTML = `
           <div class="w-full max-w-lg flex flex-col gap-2.5 select-none">
-            <div class="border-2 border-zinc-900 rounded-xl bg-gradient-to-r from-orange-50 via-amber-50 to-emerald-50 p-2.5 shadow-sm">
+            <div class="border-2 border-zinc-900 rounded-xl bg-amber-50 p-2.5 shadow-sm">
               <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-zinc-900 mb-1.5">
-                <span>Canestri: <span id="ha-baskets" class="text-emerald-800">0 / ${TARGET_BASKETS}</span></span>
-                <span>Tempo: <span id="ha-timer" class="text-amber-900">02:00</span></span>
+                <span>Canestri: <span id="hp-score" class="text-emerald-800">0 / ${GOAL_BASKETS}</span></span>
+                <span>Tempo: <span id="hp-time" class="text-amber-900">02:00</span></span>
               </div>
               <div class="w-full h-3 bg-white border-2 border-zinc-900 rounded-full overflow-hidden">
-                <div id="ha-bar" class="h-full bg-gradient-to-r from-orange-500 via-amber-500 to-emerald-600 transition-all duration-150" style="width: 0%"></div>
+                <div id="hp-bar" class="h-full bg-gradient-to-r from-amber-500 via-orange-500 to-emerald-600 transition-all duration-150" style="width: 0%"></div>
               </div>
             </div>
 
             <div class="border-2 border-zinc-900 rounded-xl overflow-hidden bg-slate-950 shadow-inner relative">
-              <canvas id="ha-canvas" class="w-full h-auto block touch-none cursor-grab active:cursor-grabbing"></canvas>
-              <div id="ha-lose-overlay" class="hidden absolute inset-0 bg-red-950/80 flex flex-col items-center justify-center p-4 text-center pointer-events-none">
-                <div class="handwritten-title text-4xl sm:text-5xl font-bold text-red-500 drop-shadow-[0_3px_10px_rgba(0,0,0,0.85)]">
-                  TEMPO SCADUTO
+              <canvas id="hp-canvas" class="w-full h-auto block touch-none cursor-grab active:cursor-grabbing"></canvas>
+              <div id="hp-lose-overlay" class="hidden absolute inset-0 bg-red-950/80 flex flex-col items-center justify-center p-4 text-center pointer-events-none">
+                <div class="handwritten-title text-4xl sm:text-5xl font-bold text-red-400 drop-shadow-[0_3px_10px_rgba(0,0,0,0.85)]">
+                  TEMPO SCADUTO!
                 </div>
-                <div class="text-xs sm:text-sm font-bold text-red-100 mt-1">
-                  Non hai raggiunto i 30 canestri in 2 minuti!
+                <div id="hp-lose-sub" class="text-xs sm:text-sm font-bold text-red-100 mt-1.5">
+                  Hai fatto 0 / 16 canestri. Riprova!
                 </div>
               </div>
             </div>
 
-            <div id="ha-msg" class="border-2 border-zinc-900 rounded-lg bg-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-zinc-900 transition-colors">
-              ${statusBanner}
+            <div id="hp-msg" class="border-2 border-zinc-900 rounded-lg bg-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-zinc-900 transition-colors">
+              ${statusText}
             </div>
 
             <div class="flex items-center justify-center gap-2">
-              <button type="button" id="ha-retry" class="sketch-btn sketch-btn-gold px-4 py-1.5 text-xs sm:text-sm font-bold hidden">
-                Riprova
+              <button type="button" id="hp-retry" class="sketch-btn sketch-btn-gold px-5 py-1.5 text-xs sm:text-sm font-bold hidden">
+                ↺ Riprova (02:00)
               </button>
             </div>
           </div>
         `;
 
-        const canvas = container.querySelector("#ha-canvas");
-        const loseOverlay = container.querySelector("#ha-lose-overlay");
+        const canvas = container.querySelector("#hp-canvas");
         const ctx = canvas ? canvas.getContext("2d") : null;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         if (canvas) {
@@ -869,303 +883,369 @@
           };
         }
 
-        function launchBallFromAim() {
-          if (!aimStart || !aimCurrent) {
-            resetBall();
-            return;
-          }
-          const dx = aimCurrent.x - aimStart.x;
-          const dy = aimCurrent.y - aimStart.y;
-          const dist = Math.hypot(dx, dy);
-
-          if (dist < 14) {
-            resetBall();
-            return;
-          }
-
-          let vx = dx * 3.35;
-          let vy = dy * 3.55;
-
-          if (vy > -380) {
-            const targetX = hoopCenterX;
-            const targetY = RIM_Y - 12;
-            const toX = targetX - ball.x;
-            const toY = targetY - ball.y;
-            const flightT = 0.68;
-            vx = toX / flightT;
-            vy = (toY - 0.5 * GRAVITY * flightT * flightT) / flightT;
-          }
-
-          const maxSpeed = 1220;
-          const spd = Math.hypot(vx, vy);
-          if (spd > maxSpeed) {
-            const scale = maxSpeed / spd;
-            vx *= scale;
-            vy *= scale;
-          }
-
-          ball.vx = vx;
-          ball.vy = vy;
-          ball.spin = (vx / 180) * 6.5;
-          ball.inFlight = true;
-          ball.scoredThisShot = false;
-          ball.wasAboveRim = false;
-          ball.trail = [];
-        }
-
-        function collideRimPost(px, py) {
-          const postR = 4.5;
+        function collideBallWithPoint(px, py, restitution) {
           const dx = ball.x - px;
           const dy = ball.y - py;
           const dist = Math.hypot(dx, dy);
-          const minDist = BALL_R + postR;
-          if (dist > 0 && dist < minDist) {
+          if (dist > 0.0001 && dist < BALL_RADIUS + 4.5) {
             const nx = dx / dist;
             const ny = dy / dist;
-            ball.x = px + nx * (minDist + 0.5);
-            ball.y = py + ny * (minDist + 0.5);
+            const overlap = BALL_RADIUS + 4.5 - dist;
+            ball.x += nx * overlap;
+            ball.y += ny * overlap;
+
             const vn = ball.vx * nx + ball.vy * ny;
             if (vn < 0) {
-              const restitution = 0.72;
-              ball.vx = (ball.vx - (1 + restitution) * vn * nx) * 0.92;
-              ball.vy = (ball.vy - (1 + restitution) * vn * ny) * 0.92;
-              ball.spin += (ball.vx * ny - ball.vy * nx) * 0.012;
+              ball.vx -= (1 + restitution) * vn * nx;
+              ball.vy -= (1 + restitution) * vn * ny;
+              ball.angVel = ball.vx * 0.025;
             }
+            return true;
           }
+          return false;
         }
 
         function update(dt) {
-          if (gameOver || wonTriggered) return;
+          if (wonTriggered || gameOver) return;
 
           timeLeft = Math.max(0, timeLeft - dt);
-          if (flashMsgTimer > 0) {
-            flashMsgTimer = Math.max(0, flashMsgTimer - dt);
-            if (flashMsgTimer === 0) flashMsg = "";
-          }
-          if (netWobble > 0) {
-            netWobble = Math.max(0, netWobble - dt * 5.5);
-          }
-
           if (timeLeft <= 0) {
             gameOver = true;
-            isAiming = false;
-            aimStart = null;
-            aimCurrent = null;
-            statusBanner = `TEMPO SCADUTO! Hai segnato ${baskets} / ${TARGET_BASKETS} canestri. Premi Riprova.`;
-            if (loseOverlay) loseOverlay.classList.remove("hidden");
+            isDragging = false;
+            statusText = `Tempo scaduto! Hai segnato ${baskets} / ${GOAL_BASKETS} canestri. Premi Riprova!`;
+            const subEl = container.querySelector("#hp-lose-sub");
+            if (subEl) {
+              subEl.textContent = `Hai segnato ${baskets} / ${GOAL_BASKETS} canestri in 2 minuti.`;
+            }
             syncHud();
             return;
           }
 
-          const moveFactor = baskets >= 2 ? Math.min(1, (baskets - 1) / 18) : 0;
-          const hoopSpeed = moveFactor * 125;
-          const margin = RIM_HALF_W + 42;
-          if (hoopSpeed > 0) {
-            hoopCenterX += hoopDir * hoopSpeed * dt;
-            if (hoopCenterX < margin) {
-              hoopCenterX = margin;
-              hoopDir = 1;
-            } else if (hoopCenterX > W - margin) {
-              hoopCenterX = W - margin;
-              hoopDir = -1;
-            }
+          if (netShake > 0) netShake = Math.max(0, netShake - dt * 2.8);
+          if (scoreFlashTimer > 0) scoreFlashTimer = Math.max(0, scoreFlashTimer - dt);
+
+          // Dopo i primi 4 canestri il canestro inizia a muoversi orizzontalmente (stile Hoops Arcade)
+          if (baskets >= 4) {
+            const speedFactor = Math.min(2.6, 1.05 + (baskets - 4) * 0.065);
+            const amplitude = Math.min(128, 48 + (baskets - 4) * 3.4);
+            hoopPhase += dt * speedFactor;
+            hoopX = HOOP_BASE_X + Math.sin(hoopPhase) * amplitude;
+          } else {
+            hoopX = HOOP_BASE_X;
           }
 
           if (ball.inFlight) {
-            ball.trail.push({ x: ball.x, y: ball.y });
-            if (ball.trail.length > 8) ball.trail.shift();
+            ball.prevX = ball.x;
+            ball.prevY = ball.y;
+            ball.flightTime += dt;
 
-            const subSteps = 3;
-            const subDt = dt / subSteps;
+            ball.vy += GRAVITY * dt;
+            ball.x += ball.vx * dt;
+            ball.y += ball.vy * dt;
+            ball.rotation += ball.angVel * dt;
 
-            for (let s = 0; s < subSteps; s++) {
-              ball.x += ball.vx * subDt;
-              ball.y += ball.vy * subDt;
-              ball.vy += GRAVITY * subDt;
-              ball.angle += ball.spin * subDt;
-
-              if (ball.x - BALL_R < 14) {
-                ball.x = 14 + BALL_R;
-                ball.vx = Math.abs(ball.vx) * 0.74;
-              } else if (ball.x + BALL_R > W - 14) {
-                ball.x = W - 14 - BALL_R;
-                ball.vx = -Math.abs(ball.vx) * 0.74;
-              }
-
-              const leftRimX = hoopCenterX - RIM_HALF_W;
-              const rightRimX = hoopCenterX + RIM_HALF_W;
-              collideRimPost(leftRimX, RIM_Y);
-              collideRimPost(rightRimX, RIM_Y);
-
-              if (ball.y - BALL_R <= RIM_Y - 2) {
-                ball.wasAboveRim = true;
-              }
-
-              if (
-                !ball.scoredThisShot &&
-                ball.wasAboveRim &&
-                ball.vy > 0 &&
-                ball.y >= RIM_Y &&
-                ball.y <= RIM_Y + 18 &&
-                ball.x > leftRimX + 5 &&
-                ball.x < rightRimX - 5
-              ) {
-                ball.scoredThisShot = true;
-                baskets += 1;
-                netWobble = 1;
-                flashMsg = `CANESTRO! (${baskets}/${TARGET_BASKETS})`;
-                flashMsgTimer = 0.85;
-                statusBanner = `Canestro segnato! ${baskets} / ${TARGET_BASKETS} — Tempo rimasto: ${formatClock(timeLeft)}.`;
-
-                if (baskets >= TARGET_BASKETS) {
-                  handleWin();
-                  return;
-                }
-                syncHud();
-              }
+            ball.trail.push({ x: ball.x, y: ball.y, alpha: 0.75 });
+            if (ball.trail.length > 14) {
+              ball.trail.shift();
             }
 
-            if (ball.y - BALL_R > H + 26 || ball.x < -50 || ball.x > W + 50) {
-              if (!ball.scoredThisShot) {
-                statusBanner = `Fuori! ${baskets} / ${TARGET_BASKETS} canestri — Tempo: ${formatClock(timeLeft)}.`;
-                syncHud();
+            // Rimbalzo sulle pareti laterali del cabinato
+            if (ball.x - BALL_RADIUS < 14) {
+              ball.x = 14 + BALL_RADIUS;
+              ball.vx = Math.abs(ball.vx) * 0.72;
+            } else if (ball.x + BALL_RADIUS > W - 14) {
+              ball.x = W - 14 - BALL_RADIUS;
+              ball.vx = -Math.abs(ball.vx) * 0.72;
+            }
+
+            // Verifica se la palla è salita sopra l'altezza del ferro
+            if (ball.y < HOOP_Y - 12) {
+              ball.aboveRimVisited = true;
+            }
+
+            // Rimbalzo leggero sulla parte alta del tabellone (quando la palla sta scendendo vicino al centro)
+            const boardLeft = hoopX - 54;
+            const boardRight = hoopX + 54;
+            const boardTop = HOOP_Y - 76;
+            if (
+              ball.vy > 0 &&
+              ball.prevY + BALL_RADIUS <= boardTop + 8 &&
+              ball.y + BALL_RADIUS >= boardTop &&
+              ball.x >= boardLeft &&
+              ball.x <= boardRight &&
+              Math.abs(ball.x - hoopX) > RIM_HALF_W - 6
+            ) {
+              ball.y = boardTop - BALL_RADIUS;
+              ball.vy = -Math.abs(ball.vy) * 0.48;
+            }
+
+            // Collisione con i due bordi del ferro (sinistro e destro)
+            const leftRimX = hoopX - RIM_HALF_W;
+            const rightRimX = hoopX + RIM_HALF_W;
+            const hitLeft = collideBallWithPoint(leftRimX, HOOP_Y, 0.62);
+            const hitRight = collideBallWithPoint(rightRimX, HOOP_Y, 0.62);
+            const cleanSwish = !hitLeft && !hitRight && !ball.scoredThisShot;
+
+            // Rilevamento canestro: passaggio dall'alto verso il basso attraverso il cerchio
+            if (
+              !ball.scoredThisShot &&
+              ball.aboveRimVisited &&
+              ball.vy > 0 &&
+              ball.prevY <= HOOP_Y + 4 &&
+              ball.y >= HOOP_Y - 2 &&
+              Math.abs(ball.x - hoopX) < RIM_HALF_W - 7
+            ) {
+              ball.scoredThisShot = true;
+              baskets += 1;
+              streak += 1;
+              netShake = 1.0;
+              scoreFlashTimer = 0.85;
+              lastScoreType = cleanSwish ? "SWISH PULITO! +1" : "CANESTRO! +1";
+
+              // Rallenta leggermente la palla mentre attraversa la retina
+              ball.vx *= 0.45;
+              ball.vy *= 0.65;
+
+              if (baskets >= GOAL_BASKETS) {
+                handleWin();
+                return;
               }
-              resetBall();
+
+              statusText = streak >= 3
+                ? `${lastScoreType} Serie di ${streak} canestri! (${baskets}/${GOAL_BASKETS})`
+                : `${lastScoreType} Totale: ${baskets} / ${GOAL_BASKETS} canestri.`;
+            }
+
+            // Reset palla quando cade in basso o resta in volo troppo a lungo
+            if (ball.y > H + 34 || ball.flightTime > 3.6) {
+              if (!ball.scoredThisShot) {
+                streak = 0;
+                statusText = `Tiro sbagliato! Riprova subito (${baskets}/${GOAL_BASKETS}).`;
+              }
+              resetBallToReady();
+            }
+          }
+
+          for (let i = ball.trail.length - 1; i >= 0; i--) {
+            ball.trail[i].alpha -= dt * 2.6;
+            if (ball.trail[i].alpha <= 0) {
+              ball.trail.splice(i, 1);
             }
           }
 
           syncHud();
         }
 
-        function draw() {
+        function drawBasketball(x, y, radius, rot) {
           ctx.save();
-          ctx.scale(dpr, dpr);
+          ctx.translate(x, y);
+          ctx.rotate(rot);
 
-          const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-          bgGrad.addColorStop(0, "#10182b");
-          bgGrad.addColorStop(0.65, "#1b263b");
-          bgGrad.addColorStop(1, "#3b2314");
-          ctx.fillStyle = bgGrad;
-          ctx.fillRect(0, 0, W, H);
+          // Ombra e sfera arancione
+          const grad = ctx.createRadialGradient(-radius * 0.32, -radius * 0.35, 2, 0, 0, radius);
+          grad.addColorStop(0, "#fdba74");
+          grad.addColorStop(0.55, "#ea580c");
+          grad.addColorStop(1, "#9a3412");
 
-          ctx.fillStyle = "#5c3317";
-          ctx.fillRect(0, H - 20, W, 20);
-          ctx.strokeStyle = "rgba(255, 228, 181, 0.25)";
-          ctx.lineWidth = 2;
+          ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.moveTo(0, H - 20);
-          ctx.lineTo(W, H - 20);
-          ctx.stroke();
-
-          const leftRimX = hoopCenterX - RIM_HALF_W;
-          const rightRimX = hoopCenterX + RIM_HALF_W;
-
-          ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
-          ctx.strokeStyle = "#0f172a";
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.roundRect(hoopCenterX - 54, RIM_Y - 56, 108, 52, 6);
+          ctx.arc(0, 0, radius, 0, Math.PI * 2);
           ctx.fill();
-          ctx.stroke();
 
-          ctx.strokeStyle = "#ef4444";
-          ctx.lineWidth = 2;
-          ctx.strokeRect(hoopCenterX - 24, RIM_Y - 34, 48, 24);
-
-          const swayOffset = Math.sin(netWobble * Math.PI * 3) * netWobble * 8;
-          ctx.strokeStyle = "rgba(241, 245, 249, 0.85)";
-          ctx.lineWidth = 1.6;
-          for (let i = 0; i <= 5; i++) {
-            const topX = leftRimX + (i / 5) * (RIM_HALF_W * 2);
-            const botX = hoopCenterX - RIM_HALF_W * 0.65 + (i / 5) * (RIM_HALF_W * 1.3) + swayOffset;
-            ctx.beginPath();
-            ctx.moveTo(topX, RIM_Y + 2);
-            ctx.lineTo(botX, RIM_Y + 34);
-            ctx.stroke();
-          }
-
-          ctx.strokeStyle = "#f97316";
-          ctx.lineWidth = 4.5;
-          ctx.lineCap = "round";
-          ctx.beginPath();
-          ctx.moveTo(leftRimX, RIM_Y);
-          ctx.lineTo(rightRimX, RIM_Y);
-          ctx.stroke();
-
-          if (isAiming && aimStart && aimCurrent && !ball.inFlight) {
-            const dx = aimCurrent.x - aimStart.x;
-            const dy = aimCurrent.y - aimStart.y;
-            let vx = dx * 3.35;
-            let vy = dy * 3.55;
-            if (vy > -380) {
-              const flightT = 0.68;
-              vx = (hoopCenterX - ball.x) / flightT;
-              vy = ((RIM_Y - 12 - ball.y) - 0.5 * GRAVITY * flightT * flightT) / flightT;
-            }
-            const spd = Math.hypot(vx, vy);
-            if (spd > 1220) {
-              const sc = 1220 / spd;
-              vx *= sc;
-              vy *= sc;
-            }
-
-            ctx.save();
-            ctx.fillStyle = "rgba(253, 224, 71, 0.78)";
-            for (let step = 1; step <= 7; step++) {
-              const t = step * 0.065;
-              const px = ball.x + vx * t;
-              const py = ball.y + vy * t + 0.5 * GRAVITY * t * t;
-              ctx.beginPath();
-              ctx.arc(px, py, Math.max(2, 5.5 - step * 0.55), 0, Math.PI * 2);
-              ctx.fill();
-            }
-            ctx.restore();
-          }
-
-          for (let i = 0; i < ball.trail.length; i++) {
-            const tr = ball.trail[i];
-            const ratio = (i + 1) / ball.trail.length;
-            ctx.fillStyle = `rgba(251, 146, 60, ${ratio * 0.25})`;
-            ctx.beginPath();
-            ctx.arc(tr.x, tr.y, BALL_R * ratio * 0.75, 0, Math.PI * 2);
-            ctx.fill();
-          }
-
-          ctx.save();
-          ctx.translate(ball.x, ball.y);
-          ctx.rotate(ball.angle);
-          ctx.fillStyle = "#ea580c";
           ctx.strokeStyle = "#18181b";
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.arc(0, 0, BALL_R, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.lineWidth = 2;
           ctx.stroke();
 
+          // Cuciture della palla
           ctx.strokeStyle = "#27272a";
           ctx.lineWidth = 1.4;
           ctx.beginPath();
-          ctx.moveTo(-BALL_R + 1, 0);
-          ctx.lineTo(BALL_R - 1, 0);
-          ctx.moveTo(0, -BALL_R + 1);
-          ctx.lineTo(0, BALL_R - 1);
+          ctx.moveTo(-radius, 0);
+          ctx.lineTo(radius, 0);
+          ctx.moveTo(0, -radius);
+          ctx.lineTo(0, radius);
           ctx.stroke();
-          ctx.restore();
 
-          if (flashMsg && flashMsgTimer > 0) {
+          ctx.beginPath();
+          ctx.arc(-radius * 0.58, 0, radius * 0.68, -Math.PI * 0.42, Math.PI * 0.42);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(radius * 0.58, 0, radius * 0.68, Math.PI * 0.58, Math.PI * 1.42);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        function draw() {
+          if (!ctx) return;
+          ctx.save();
+          ctx.scale(dpr, dpr);
+
+          // Sfondo cabinato arcade natalizio
+          const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+          bgGrad.addColorStop(0, "#111827");
+          bgGrad.addColorStop(0.62, "#1f2937");
+          bgGrad.addColorStop(1, "#3f1d12");
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(0, 0, W, H);
+
+          // Luci arcade sul fondo
+          ctx.strokeStyle = "rgba(251, 191, 36, 0.14)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(14, 10, W - 28, H - 20);
+
+          // Rampa / parquet inferiore del cabinato
+          const floorGrad = ctx.createLinearGradient(0, H - 78, 0, H);
+          floorGrad.addColorStop(0, "#78350f");
+          floorGrad.addColorStop(1, "#451a03");
+          ctx.fillStyle = floorGrad;
+          ctx.fillRect(14, H - 76, W - 28, 66);
+
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(14, H - 76);
+          ctx.lineTo(W - 14, H - 76);
+          ctx.stroke();
+
+          // Tabellone trasparente con cornice bianca e rossa
+          const boardW = 112;
+          const boardH = 74;
+          const boardX = hoopX - boardW / 2;
+          const boardY = HOOP_Y - 78;
+
+          ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+          ctx.strokeStyle = "#18181b";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(boardX, boardY, boardW, boardH, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          // Riquadro interno rosso del tabellone
+          ctx.strokeStyle = "#dc2626";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(hoopX - 24, HOOP_Y - 46, 48, 36);
+
+          // Retina sotto il ferro (animata quando si fa canestro)
+          const sway = Math.sin(netShake * Math.PI * 5) * netShake * 9;
+          const netTopLeft = hoopX - RIM_HALF_W + 4;
+          const netTopRight = hoopX + RIM_HALF_W - 4;
+          const netBotLeft = hoopX - RIM_HALF_W + 14 + sway;
+          const netBotRight = hoopX + RIM_HALF_W - 14 + sway;
+          const netBotY = HOOP_Y + 42;
+
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.88)";
+          ctx.lineWidth = 1.8;
+          for (let i = 0; i <= 4; i++) {
+            const t = i / 4;
+            const tx = netTopLeft + (netTopRight - netTopLeft) * t;
+            const bx = netBotLeft + (netBotRight - netBotLeft) * t;
+            ctx.beginPath();
+            ctx.moveTo(tx, HOOP_Y + 2);
+            ctx.lineTo(bx, netBotY);
+            ctx.stroke();
+          }
+          ctx.beginPath();
+          ctx.moveTo(netTopLeft + 3, HOOP_Y + 15);
+          ctx.lineTo(netTopRight - 3, HOOP_Y + 15);
+          ctx.moveTo(netTopLeft + 8 + sway * 0.45, HOOP_Y + 29);
+          ctx.lineTo(netTopRight - 8 + sway * 0.45, HOOP_Y + 29);
+          ctx.stroke();
+
+          // Scia della palla in volo
+          for (let i = 0; i < ball.trail.length; i++) {
+            const tr = ball.trail[i];
+            const ratio = (i + 1) / ball.trail.length;
+            ctx.fillStyle = `rgba(251, 146, 60, ${Math.max(0, tr.alpha * 0.35)})`;
+            ctx.beginPath();
+            ctx.arc(tr.x, tr.y, BALL_RADIUS * ratio * 0.72, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Guida di mira durante il trascinamento
+          if (isDragging && dragStart && dragCurrent && !ball.inFlight && !gameOver) {
+            const dx = dragCurrent.x - dragStart.x;
+            const dy = dragCurrent.y - dragStart.y;
+            if (dy < -12) {
+              const clampedDx = Math.max(-210, Math.min(210, dx));
+              const clampedDy = Math.max(-320, Math.min(-45, dy));
+              const vx = clampedDx * 3.15;
+              const vy = clampedDy * 3.35;
+
+              for (let step = 1; step <= 8; step++) {
+                const t = step * 0.055;
+                const px = ball.x + vx * t;
+                const py = ball.y + vy * t + 0.5 * GRAVITY * t * t;
+                ctx.fillStyle = `rgba(253, 224, 71, ${0.9 - step * 0.09})`;
+                ctx.beginPath();
+                ctx.arc(px, py, Math.max(2.5, 6 - step * 0.45), 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+
+          // Palla da basket
+          drawBasketball(ball.x, ball.y, BALL_RADIUS, ball.rotation);
+
+          // Ferro arancione anteriore
+          ctx.strokeStyle = "#ea580c";
+          ctx.lineWidth = 6;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(hoopX - RIM_HALF_W, HOOP_Y);
+          ctx.lineTo(hoopX + RIM_HALF_W, HOOP_Y);
+          ctx.stroke();
+
+          ctx.strokeStyle = "#fed7aa";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(hoopX - RIM_HALF_W + 2, HOOP_Y - 1.5);
+          ctx.lineTo(hoopX + RIM_HALF_W - 2, HOOP_Y - 1.5);
+          ctx.stroke();
+
+          // Effetto testuale al canestro segnato
+          if (scoreFlashTimer > 0) {
             ctx.save();
-            ctx.globalAlpha = Math.min(1, flashMsgTimer * 1.4);
-            ctx.font = 'bold 20px "Patrick Hand", sans-serif';
+            ctx.globalAlpha = Math.min(1, scoreFlashTimer * 1.5);
+            ctx.font = 'bold 20px "Architects Daughter", cursive, sans-serif';
             ctx.textAlign = "center";
-            ctx.fillStyle = "#fef08a";
-            ctx.strokeStyle = "#09090b";
+            ctx.fillStyle = "#fde047";
+            ctx.strokeStyle = "#18181b";
             ctx.lineWidth = 4;
-            ctx.strokeText(flashMsg, W * 0.5, RIM_Y + 64);
-            ctx.fillText(flashMsg, W * 0.5, RIM_Y + 64);
+            const flashY = HOOP_Y - 86 - (0.85 - scoreFlashTimer) * 18;
+            ctx.strokeText(lastScoreType, hoopX, flashY);
+            ctx.fillText(lastScoreType, hoopX, flashY);
             ctx.restore();
           }
 
           ctx.restore();
+        }
+
+        function launchBallFromDrag() {
+          if (!dragStart || !dragCurrent || ball.inFlight || gameOver || wonTriggered) return;
+          const dx = dragCurrent.x - dragStart.x;
+          const dy = dragCurrent.y - dragStart.y;
+
+          // Richiede uno swipe verso l'alto verso il canestro
+          if (dy > -16) {
+            statusText = "Trascina verso l'alto in direzione del canestro per tirare!";
+            syncHud();
+            return;
+          }
+
+          const clampedDx = Math.max(-210, Math.min(210, dx));
+          const clampedDy = Math.max(-320, Math.min(-65, dy));
+
+          ball.vx = clampedDx * 3.15;
+          ball.vy = clampedDy * 3.35;
+          ball.angVel = clampedDx * 0.035;
+          ball.inFlight = true;
+          ball.scoredThisShot = false;
+          ball.aboveRimVisited = false;
+          ball.flightTime = 0;
+          ball.trail = [];
         }
 
         const onPointerDown = (e) => {
@@ -1173,40 +1253,35 @@
           e.preventDefault();
           const pt = toCanvasCoords(e.clientX, e.clientY);
           if (!pt) return;
-          isAiming = true;
-          aimStart = pt;
-          aimCurrent = pt;
+          isDragging = true;
+          dragStart = pt;
+          dragCurrent = pt;
         };
 
         const onPointerMove = (e) => {
-          if (!isAiming || gameOver || wonTriggered || ball.inFlight) return;
+          if (!isDragging || gameOver || wonTriggered) return;
           const pt = toCanvasCoords(e.clientX, e.clientY);
           if (!pt) return;
-          aimCurrent = pt;
+          dragCurrent = pt;
         };
 
         const onPointerUp = (e) => {
-          if (!isAiming) return;
+          if (!isDragging) return;
           const pt = toCanvasCoords(e.clientX, e.clientY);
-          if (pt) aimCurrent = pt;
-          isAiming = false;
-          if (!gameOver && !wonTriggered && !ball.inFlight) {
-            launchBallFromAim();
-          }
-          aimStart = null;
-          aimCurrent = null;
+          if (pt) dragCurrent = pt;
+          isDragging = false;
+          launchBallFromDrag();
+          dragStart = null;
+          dragCurrent = null;
         };
 
-        const retryBtn = container.querySelector("#ha-retry");
-        const onRetry = () => {
-          if (loseOverlay) loseOverlay.classList.add("hidden");
-          resetGame();
-        };
+        const retryBtn = container.querySelector("#hp-retry");
+        const onRetry = () => restartGame();
 
-        if (canvas) canvas.addEventListener("pointerdown", onPointerDown);
+        canvas.addEventListener("pointerdown", onPointerDown);
         window.addEventListener("pointermove", onPointerMove);
         window.addEventListener("pointerup", onPointerUp);
-        if (retryBtn) retryBtn.addEventListener("click", onRetry);
+        retryBtn.addEventListener("click", onRetry);
 
         function loop(nowMs) {
           if (wonTriggered || gameOver) return;
@@ -1222,6 +1297,7 @@
           }
         }
 
+        resetBallToReady();
         syncHud();
         draw();
         lastTime = performance.now();
@@ -1230,12 +1306,12 @@
         state.cleanupFn = () => {
           wonTriggered = true;
           gameOver = true;
-          isAiming = false;
+          isDragging = false;
           if (animId) cancelAnimationFrame(animId);
-          if (canvas) canvas.removeEventListener("pointerdown", onPointerDown);
+          canvas.removeEventListener("pointerdown", onPointerDown);
           window.removeEventListener("pointermove", onPointerMove);
           window.removeEventListener("pointerup", onPointerUp);
-          if (retryBtn) retryBtn.removeEventListener("click", onRetry);
+          retryBtn.removeEventListener("click", onRetry);
         };
       }
 
@@ -1881,7 +1957,7 @@
         };
       }
 
-      // Gioco del 6 Dicembre: Speranza Viva -> parola "Zucchero"
+      // Gioco del 6 Dicembre: Speranza Viva (stile Fruit Ninja natalizio, senza contorno, senza timer, più lungo con 3 vite)
       function startSperanzaVivaGame(container, dayNum) {
         const W = 500;
         const H = 310;
@@ -3606,7 +3682,6 @@
         let slideTimer = 0;
         let runCycle = 0;
         let shakeTimer = 0;
-        let worldDistance = 0;
 
         let obstacles = [];
         let gems = [];
@@ -3656,7 +3731,6 @@
           jumpVel = 0;
           slideTimer = 0;
           shakeTimer = 0;
-          worldDistance = 0;
           spawnCooldown = 0.24;
           gemCooldown = 0.52;
           statusBanner = "Corsa su percorso dritto riavviata verso 67.000 km! Tanti ostacoli in arrivo!";
@@ -4119,7 +4193,6 @@
           const zSpeed = 33 + progressFactor * 24;
           const dz = zSpeed * dt;
 
-          worldDistance += dz;
           km += speed * (dt / 1.45);
           runCycle += dt * (15 + progressFactor * 9);
 
@@ -4210,13 +4283,8 @@
 
           const shakeX = shakeTimer > 0 ? (Math.random() - 0.5) * 0.35 : 0;
           const shakeY = shakeTimer > 0 ? (Math.random() - 0.5) * 0.35 : 0;
-          const camX = shakeX;
-          const camY = 4.25 + jumpY * 0.25 + shakeY;
-          camera.position.set(camX, camY, 6.1);
-
-          const lookZ = -18;
-          const lookX = 0;
-          camera.lookAt(lookX, 1.45, lookZ);
+          camera.position.set(shakeX, 4.25 + jumpY * 0.25 + shakeY, 6.1);
+          camera.lookAt(0, 1.45, -18);
 
           if (torchLight) {
             torchLight.position.set(playerX, 3.5, 1.2);
@@ -5157,30 +5225,31 @@
               (!hoverCell && cell) ||
               (hoverCell && !cell) ||
               (hoverCell && cell && (hoverCell.r !== cell.r || hoverCell.c !== cell.c));
-            hoverCell = cell;
             if (changed) {
+              hoverCell = cell;
               updatePreviewClasses();
             }
           };
 
           onWindowPointerUp = (e) => {
             if (draggingPieceIdx === null) return;
-            const draggedIdx = draggingPieceIdx;
+            const droppedIdx = draggingPieceIdx;
             const moved = dragPointerMoved;
-            const dropCell = getBoardCellFromPoint(e.clientX, e.clientY) || hoverCell;
-
             draggingPieceIdx = null;
             dragPointerMoved = false;
             removeDragGhost();
 
-            if (moved && dropCell) {
-              selectedPieceIdx = draggedIdx;
+            if (moved) {
               suppressNextClick = true;
-              hoverCell = null;
-              placeSelectedPieceAt(dropCell.r, dropCell.c);
-            } else {
-              hoverCell = null;
-              updatePreviewClasses();
+              selectedPieceIdx = droppedIdx;
+              const dropCell = getBoardCellFromPoint(e.clientX, e.clientY);
+              if (dropCell) {
+                hoverCell = dropCell;
+                placeSelectedPieceAt(dropCell.r, dropCell.c);
+              } else {
+                hoverCell = null;
+                renderGame();
+              }
             }
           };
 
@@ -5189,13 +5258,25 @@
               suppressNextClick = false;
               return;
             }
+            const resetBtn = e.target.closest("#bb-reset");
+            if (resetBtn) {
+              grid = createEmptyGrid();
+              tray = [];
+              score = 0;
+              hoverCell = null;
+              draggingPieceIdx = null;
+              removeDragGhost();
+              infoText = "Nuova partita iniziata! Arriva a 4000 punti.";
+              refillTrayIfNeeded();
+              renderGame();
+              return;
+            }
 
             const pieceBtn = e.target.closest(".bj-piece-btn");
             if (pieceBtn) {
               const idx = parseInt(pieceBtn.getAttribute("data-piece-idx"), 10);
-              if (!Number.isNaN(idx) && tray[idx]) {
+              if (!Number.isNaN(idx)) {
                 selectedPieceIdx = idx;
-                infoText = `Blocco ${tray[idx].name} selezionato. Tocca o clicca sulla griglia per piazzarlo.`;
                 renderGame();
               }
               return;
@@ -5208,17 +5289,10 @@
               if (!Number.isNaN(r) && !Number.isNaN(c)) {
                 placeSelectedPieceAt(r, c);
               }
-              return;
-            }
-
-            const restartBtn = e.target.closest("#bb-restart");
-            if (restartBtn) {
-              resetGame();
             }
           };
 
           onContainerMouseOver = (e) => {
-            if (draggingPieceIdx !== null) return;
             const cellBtn = e.target.closest(".bb-cell");
             if (!cellBtn) return;
             const r = parseInt(cellBtn.getAttribute("data-r"), 10);
@@ -5230,9 +5304,10 @@
           };
 
           onContainerMouseLeave = () => {
-            if (draggingPieceIdx !== null) return;
-            hoverCell = null;
-            updatePreviewClasses();
+            if (hoverCell !== null) {
+              hoverCell = null;
+              updatePreviewClasses();
+            }
           };
 
           boundContainer.addEventListener("pointerdown", onContainerPointerDown);
@@ -5243,21 +5318,7 @@
           boundContainer.addEventListener("mouseleave", onContainerMouseLeave);
         }
 
-        function resetGame() {
-          grid = createEmptyGrid();
-          score = 0;
-          tray = [randomPiece(), randomPiece(), randomPiece()];
-          selectedPieceIdx = 0;
-          hoverCell = null;
-          draggingPieceIdx = null;
-          dragPointerMoved = false;
-          suppressNextClick = false;
-          removeDragGhost();
-          infoText = "Trascina un blocco o selezionalo in basso e piazzalo sulla griglia 8x8.";
-          renderGame();
-        }
-
-        function renderPiecePreview(piece, idx, isSelected) {
+        function renderPieceMiniHtml(piece) {
           let maxR = 0;
           let maxC = 0;
           for (const [dr, dc] of piece.cells) {
@@ -5268,107 +5329,118 @@
           const colsCount = maxC + 1;
           const activeSet = new Set(piece.cells.map(([dr, dc]) => `${dr},${dc}`));
 
-          let innerGrid = "";
+          let inner = "";
           for (let r = 0; r < rowsCount; r++) {
             for (let c = 0; c < colsCount; c++) {
               if (activeSet.has(`${r},${c}`)) {
-                innerGrid += `<div class="w-4 h-4 sm:w-5 sm:h-5 rounded bb-block-filled ${piece.color}"></div>`;
+                inner += `<div class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded bb-block-filled ${piece.color}"></div>`;
               } else {
-                innerGrid += `<div class="w-4 h-4 sm:w-5 sm:h-5"></div>`;
+                inner += `<div class="w-3.5 h-3.5 sm:w-4 sm:h-4"></div>`;
               }
             }
           }
 
-          const activeCls = isSelected
-            ? "border-amber-600 bg-amber-100 ring-2 ring-amber-400 shadow-md -translate-y-0.5"
-            : "border-zinc-900 bg-white hover:bg-amber-50/70";
-
           return `
-            <button
-              type="button"
-              data-piece-idx="${idx}"
-              class="bj-piece-btn touch-none min-w-[78px] min-h-[78px] sm:min-w-[92px] sm:min-h-[92px] p-2 rounded-xl border-2 ${activeCls} flex items-center justify-center transition-all cursor-pointer"
-              aria-label="Seleziona blocco ${piece.name}"
-            >
-              <div class="grid gap-1" style="grid-template-columns: repeat(${colsCount}, minmax(0, 1fr));">
-                ${innerGrid}
-              </div>
-            </button>
+            <div class="grid gap-0.5" style="grid-template-columns: repeat(${colsCount}, minmax(0, 1fr));">
+              ${inner}
+            </div>
           `;
         }
 
         function renderGame() {
           const pct = Math.min(100, Math.max(0, Math.round((score / TARGET_SCORE) * 100)));
-          const noMoves = !hasAnyValidMove();
+          const activePiece = tray[selectedPieceIdx];
 
-          let boardCellsHtml = "";
+          let previewSet = new Set();
+          let validPreview = false;
+          if (hoverCell && activePiece) {
+            validPreview = canPlaceAt(activePiece, hoverCell.r, hoverCell.c);
+            for (const [dr, dc] of activePiece.cells) {
+              const pr = hoverCell.r + dr;
+              const pc = hoverCell.c + dc;
+              if (pr >= 0 && pr < GRID_SIZE && pc >= 0 && pc < GRID_SIZE) {
+                previewSet.add(`${pr},${pc}`);
+              }
+            }
+          }
+
+          let gridHtml = "";
           for (let r = 0; r < GRID_SIZE; r++) {
             for (let c = 0; c < GRID_SIZE; c++) {
-              const filledColor = grid[r][c];
-              const cellCls = filledColor
-                ? `bb-block-filled ${filledColor}`
-                : "bb-cell-empty";
-              boardCellsHtml += `
+              const filled = grid[r][c];
+              let extraCls = filled ? `bb-block-filled ${filled}` : "bb-cell-empty";
+              if (previewSet.has(`${r},${c}`)) {
+                extraCls += validPreview ? " bb-preview-ok" : " bb-preview-bad";
+              }
+              gridHtml += `
                 <button
                   type="button"
                   data-r="${r}"
                   data-c="${c}"
-                  aria-label="Cella ${r + 1}, ${c + 1}"
-                  class="bb-cell aspect-square w-full rounded-md ${cellCls} transition-colors cursor-pointer"
+                  aria-label="Riga ${r + 1} Colonna ${c + 1}"
+                  class="bb-cell aspect-square w-full rounded-md transition-all duration-100 ${extraCls}"
                 ></button>
               `;
             }
           }
 
-          const trayHtml = tray
-            .map((piece, idx) => (piece ? renderPiecePreview(piece, idx, idx === selectedPieceIdx) : ""))
-            .join("");
+          const trayHtml = tray.map((piece, idx) => {
+            const isSel = idx === selectedPieceIdx;
+            return `
+              <button
+                type="button"
+                data-piece-idx="${idx}"
+                class="bj-piece-btn flex-1 min-h-[76px] rounded-xl border-2 touch-none select-none cursor-grab active:cursor-grabbing ${isSel ? "border-amber-600 bg-amber-100 -translate-y-0.5 shadow-md" : "border-zinc-900 bg-white hover:bg-amber-50/70 shadow-sm"} p-2 flex flex-col items-center justify-center transition-all"
+              >
+                ${renderPieceMiniHtml(piece)}
+              </button>
+            `;
+          }).join("");
 
           container.innerHTML = `
             <div class="w-full max-w-md flex flex-col gap-3">
               <div class="border-2 border-zinc-900 rounded-xl bg-amber-50 p-3 shadow-sm">
                 <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-zinc-900 mb-1.5">
-                  <span>Punteggio: <span class="text-emerald-800">${score} / ${TARGET_SCORE}</span></span>
-                  <span>Righe/Colonne: <span class="text-amber-900">+150 pt</span></span>
+                  <span>Punteggio: <span class="text-emerald-800">${score}</span></span>
+                  <span>Obiettivo: <span class="text-zinc-900">${TARGET_SCORE}</span></span>
                 </div>
-                <div class="w-full h-3 bg-white border-2 border-zinc-900 rounded-full overflow-hidden">
-                  <div class="h-full bg-gradient-to-r from-amber-500 to-emerald-600 transition-all duration-200" style="width: ${pct}%"></div>
+                <div class="w-full h-3.5 bg-white border-2 border-zinc-900 rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-500 transition-all duration-200" style="width: ${pct}%"></div>
                 </div>
               </div>
 
-              <div class="bb-board-shell w-full aspect-square max-w-[360px] mx-auto rounded-2xl p-2.5 sm:p-3 grid grid-cols-8 grid-rows-8 gap-1.5">
-                ${boardCellsHtml}
+              <div class="bb-board-shell aspect-square w-full max-w-[340px] sm:max-w-[360px] mx-auto rounded-2xl p-2.5 grid grid-cols-8 grid-rows-8 gap-1">
+                ${gridHtml}
               </div>
 
-              <div class="border-2 border-zinc-900 rounded-xl bg-white px-3 py-2 text-center text-xs sm:text-sm font-bold text-zinc-900 shadow-sm">
+              <div class="border-2 border-zinc-900 rounded-lg bg-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-zinc-800">
                 ${infoText}
               </div>
 
-              <div class="border-2 border-zinc-900 rounded-2xl bg-gradient-to-b from-amber-50 to-amber-100/80 p-3 flex flex-col items-center gap-2 shadow-sm">
-                <div class="text-xs font-bold text-zinc-800">Blocchi disponibili (trascina o tocca per selezionare)</div>
-                <div class="flex items-center justify-center gap-2.5 sm:gap-3 flex-wrap min-h-[82px]">
+              <div class="border-2 border-zinc-900 rounded-xl bg-amber-50/80 p-2.5 shadow-sm">
+                <div class="flex items-center justify-between gap-2">
                   ${trayHtml}
                 </div>
               </div>
 
-              <div class="flex items-center justify-center gap-2">
-                <button type="button" id="bb-restart" class="sketch-btn ${noMoves ? "sketch-btn-gold" : ""} px-4 py-1.5 text-xs sm:text-sm font-bold">
-                  ↺ Ricomincia
+              <div class="flex items-center justify-center">
+                <button type="button" id="bb-reset" class="sketch-btn px-4 py-1.5 text-xs sm:text-sm font-bold">
+                  Ricomincia
                 </button>
               </div>
             </div>
           `;
 
-          attachContainerListeners();
           updatePreviewClasses();
         }
 
-        resetGame();
+        refillTrayIfNeeded();
+        renderGame();
+        attachContainerListeners();
 
         state.cleanupFn = () => {
           draggingPieceIdx = null;
           dragPointerMoved = false;
-          suppressNextClick = false;
           removeDragGhost();
           detachContainerListeners();
           grid = [];
@@ -5376,162 +5448,57 @@
         };
       }
 
-      // Mini-gioco di completamento per i giorni 9 - 24
+      // Gioco segnaposto per i giorni dal 9 al 24
       function startPlaceholderGame(container, dayNum, cfg) {
-        const word = String(cfg.word || "").toLowerCase();
-        const len = word.length;
-        let currentGuess = "";
-        let statusMsg = "Completa la parola del giorno per sbloccare la ricompensa.";
-
-        function renderMiniGame() {
-          let slotsHtml = "";
-          for (let i = 0; i < len; i++) {
-            const ch = currentGuess[i] ? currentGuess[i].toUpperCase() : "";
-            const isNext = i === currentGuess.length;
-            const boxStyle = ch
-              ? "bg-amber-100 border-zinc-900 text-zinc-900"
-              : isNext
-                ? "bg-white border-red-800 text-zinc-400"
-                : "bg-zinc-50 border-zinc-400 text-zinc-400";
-
-            slotsHtml += `
-              <div class="w-8 h-10 sm:w-9 sm:h-11 rounded border-2 ${boxStyle} flex items-center justify-center handwritten-title text-xl sm:text-2xl font-bold select-none">
-                ${ch}
-              </div>
-            `;
-          }
-
-          container.innerHTML = `
-            <div class="w-full max-w-md flex flex-col items-center gap-4 text-center py-2">
-              <div class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-100 border border-zinc-900 text-zinc-900">
-                ${dayNum} Dicembre • Parola da ${len} ${len === 1 ? "lettera" : "lettere"}
-              </div>
-
-              <div class="handwritten-title text-xl sm:text-2xl font-bold text-zinc-900">
-                ${cfg.title}
-              </div>
-
-              <div class="flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap my-1">
-                ${slotsHtml}
-              </div>
-
-              <div class="w-full max-w-xs flex flex-col gap-2">
-                <input
-                  id="mini-word-input"
-                  type="text"
-                  maxlength="${len}"
-                  value="${currentGuess}"
-                  placeholder="Scrivi la parola..."
-                  autocomplete="off"
-                  autocapitalize="none"
-                  class="w-full px-3 py-2 text-center text-base font-bold border-2 border-zinc-900 rounded-lg bg-white text-zinc-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
-                <div class="flex items-center justify-center gap-2">
-                  <button type="button" id="mini-hint-btn" class="sketch-btn px-3 py-1.5 text-xs sm:text-sm font-bold">
-                    💡 Lettera
-                  </button>
-                  <button type="button" id="mini-clear-btn" class="sketch-btn px-3 py-1.5 text-xs sm:text-sm font-bold">
-                    Cancella
-                  </button>
-                  <button type="button" id="mini-check-btn" class="sketch-btn sketch-btn-gold px-4 py-1.5 text-xs sm:text-sm font-bold">
-                    Conferma
-                  </button>
-                </div>
-              </div>
-
-              <p id="mini-feedback" class="text-xs sm:text-sm font-bold text-zinc-700 min-h-[20px]">
-                ${statusMsg}
-              </p>
+        container.innerHTML = `
+          <div class="w-full max-w-md text-center flex flex-col items-center gap-4 py-3">
+            <div class="text-3xl">🕯️✨🕯️</div>
+            <div class="handwritten-title text-2xl font-bold text-zinc-900">
+              ${cfg.title}
             </div>
-          `;
+            <p class="text-sm sm:text-base text-zinc-700">
+              Sfida del ${dayNum} Dicembre pronta per essere completata.
+            </p>
+            <button type="button" id="placeholder-win-btn" class="sketch-btn sketch-btn-gold px-5 py-2 text-base font-bold">
+              Completa sfida del ${dayNum} Dicembre
+            </button>
+          </div>
+        `;
 
-          const inputEl = container.querySelector("#mini-word-input");
-          const hintBtn = container.querySelector("#mini-hint-btn");
-          const clearBtn = container.querySelector("#mini-clear-btn");
-          const checkBtn = container.querySelector("#mini-check-btn");
-
-          function verifyGuess() {
-            const cleaned = (inputEl ? inputEl.value : currentGuess).trim().toLowerCase();
-            currentGuess = cleaned;
-            if (!cleaned) {
-              statusMsg = "Inserisci una parola prima di confermare.";
-              renderMiniGame();
-              return;
-            }
-            if (cleaned === word) {
-              markDayWon(dayNum);
-            } else {
-              statusMsg = "Parola non corrispondente. Riprova o chiedi una lettera!";
-              renderMiniGame();
-            }
-          }
-
-          if (inputEl) {
-            inputEl.focus();
-            inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
-            inputEl.addEventListener("input", () => {
-              currentGuess = inputEl.value.slice(0, len);
-              inputEl.value = currentGuess;
-              renderMiniGame();
-            });
-            inputEl.addEventListener("keydown", (e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                verifyGuess();
-              }
-            });
-          }
-
-          if (hintBtn) {
-            hintBtn.addEventListener("click", () => {
-              if (currentGuess.length < len) {
-                const nextChar = word[currentGuess.length];
-                const prefixMatches = word.startsWith(currentGuess.toLowerCase());
-                currentGuess = (prefixMatches ? currentGuess.toLowerCase() : word.slice(0, currentGuess.length)) + nextChar;
-                statusMsg = `Aggiunta la lettera "${nextChar.toUpperCase()}".`;
-                renderMiniGame();
-              } else {
-                verifyGuess();
-              }
-            });
-          }
-
-          if (clearBtn) {
-            clearBtn.addEventListener("click", () => {
-              currentGuess = "";
-              statusMsg = "Campo svuotato.";
-              renderMiniGame();
-            });
-          }
-
-          if (checkBtn) {
-            checkBtn.addEventListener("click", verifyGuess);
-          }
-        }
-
-        renderMiniGame();
+        const btn = container.querySelector("#placeholder-win-btn");
+        const onWinClick = () => markDayWon(dayNum);
+        btn.addEventListener("click", onWinClick);
 
         state.cleanupFn = () => {
-          currentGuess = "";
+          btn.removeEventListener("click", onWinClick);
         };
       }
 
-      document.getElementById("modal-close-btn").addEventListener("click", closeModal);
-      document.getElementById("modal-backdrop").addEventListener("click", (e) => {
-        if (e.target.id === "modal-backdrop") {
-          closeModal();
-        }
-      });
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-          closeModal();
-        }
-      });
+      function bindEvents() {
+        document.getElementById("modal-close-btn").addEventListener("click", closeModal);
 
-      loadWonDays();
-      renderCalendar();
-      updateClockReadout();
-      setInterval(tick, 1000);
+        document.getElementById("modal-backdrop").addEventListener("click", (e) => {
+          if (e.target.id === "modal-backdrop") {
+            closeModal();
+          }
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            closeModal();
+          }
+        });
+      }
+
+      function init() {
+        loadWonDays();
+        bindEvents();
+        renderCalendar();
+        updateClockReadout();
+        setInterval(tick, 1000);
+      }
+
+      init();
     })();
   </script>
 </body>
