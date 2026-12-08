@@ -277,6 +277,48 @@
     .ins-boss-transition {
       animation: bossEntranceBanner 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
+
+    /* Stili specifici per Cookie Clicker (9 Dicembre) */
+    @keyframes ccRaysSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes ccFloatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.85); }
+      25% { opacity: 1; transform: translate(-50%, -18px) scale(1.08); }
+      100% { opacity: 0; transform: translate(-50%, -68px) scale(0.95); }
+    }
+
+    @keyframes ccCrumbFly {
+      0% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
+      100% { opacity: 0; transform: translate(var(--tx, 24px), var(--ty, -36px)) scale(0.35) rotate(180deg); }
+    }
+
+    @keyframes ccPulseRing {
+      0% { opacity: 0.7; transform: scale(0.88); }
+      100% { opacity: 0; transform: scale(1.28); }
+    }
+
+    .cc-rays {
+      animation: ccRaysSpin 28s linear infinite;
+      transform-origin: 50% 50%;
+    }
+
+    .cc-float-text {
+      animation: ccFloatUp 0.82s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      pointer-events: none;
+    }
+
+    .cc-crumb {
+      animation: ccCrumbFly 0.65s ease-out forwards;
+      pointer-events: none;
+    }
+
+    .cc-pulse-ring {
+      animation: ccPulseRing 0.55s ease-out forwards;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="flex flex-col items-center justify-between py-6 px-3 sm:py-9 sm:px-6">
@@ -310,7 +352,7 @@
   </main>
 
   <!-- Controlli in basso -->
-  <footer class="w-full max-w-md sm:max-w-xl mt-6 sketch-sheet p-4 text-center flex flex-col items-center gap-2.5">
+  <footer class="w-full max-w-md sm:max-w-xl mt-6 sketch-sheet p-4 text-center flex flex-col items-center gap-2">
     <div id="clock-readout" class="text-xs sm:text-sm font-bold text-zinc-800">
       Data attiva: --
     </div>
@@ -348,30 +390,30 @@
       "use strict";
 
       const DAYS_CONFIG = [
-        { day: 1,  title: "Blackjack dell'Avvento",      word: "prova" },
+        { day: 1,  title: "Blackjack dell'Avvento",      word: "PROVA" },
         { day: 2,  title: "Block Blast dell'Avvento",    word: "ADHD" },
-        { day: 3,  title: "Rapunzel Temple Run 3D",      word: "Vegeta" },
-        { day: 4,  title: "Cabina delle Carte (3 Boss)", word: "Capybara" },
-        { day: 5,  title: "Pixel Art Emz 64x64",         word: "Ems" },
-        { day: 6,  title: "Speranza Viva",               word: "Zucchero" },
-        { day: 7,  title: "Un giorno a lavoro",          word: "patapollo" },
-        { day: 8,  title: "Hoops Arcade: 30 Canestri",   word: "KFC" },
-        { day: 9,  title: "I Pastori sulla Collina",     word: "pastori" },
-        { day: 10, title: "I Magi in Viaggio",           word: "magi" },
-        { day: 11, title: "La Città di Betlemme",        word: "betlemme" },
-        { day: 12, title: "Il Canto di Gloria",          word: "canto" },
-        { day: 13, title: "Il Dono Più Grande",          word: "dono" },
-        { day: 14, title: "Notte Santa",                 word: "notte" },
-        { day: 15, title: "Messaggio dell'Angelo",       word: "angelo" },
-        { day: 16, title: "Custodire nel Cuore",         word: "cuore" },
-        { day: 17, title: "Un Cammino Nuovo",            word: "cammino" },
-        { day: 18, title: "L'Attesa Fiduciosa",          word: "attesa" },
-        { day: 19, title: "L'Aurora dell'Avvento",       word: "aurora" },
-        { day: 20, title: "Cuore di Misericordia",       word: "misericordia" },
-        { day: 21, title: "La Forza dell'Umiltà",        word: "umilta" },
-        { day: 22, title: "Sorgente di Vita",            word: "vita" },
-        { day: 23, title: "Promessa di Salvezza",        word: "salvezza" },
-        { day: 24, title: "La Nascita di Gesù",          word: "gesu" }
+        { day: 3,  title: "Rapunzel Temple Run 3D",      word: "VEGETA" },
+        { day: 4,  title: "Cabina delle Carte (3 Boss)", word: "CAPYBARA" },
+        { day: 5,  title: "Pixel Art Emz 64x64",         word: "EMS" },
+        { day: 6,  title: "Speranza Viva",               word: "ZUCCHERO" },
+        { day: 7,  title: "Un giorno a lavoro",          word: "PATAPOLLO" },
+        { day: 8,  title: "Hoops Arcade: 16 Canestri",   word: "KFC" },
+        { day: 9,  title: "Cookie Clicker dell'Avvento", word: "ROBLOX" },
+        { day: 10, title: "I Magi in Viaggio",           word: "JUMANJI" },
+        { day: 11, title: "La Città di Betlemme",        word: "GOKU" },
+        { day: 12, title: "Il Canto di Gloria",          word: "RIGA" },
+        { day: 13, title: "Il Dono Più Grande",          word: "FRAGOLA" },
+        { day: 14, title: "Notte Santa",                 word: "CUFFIA" },
+        { day: 15, title: "Messaggio dell'Angelo",       word: "NOTHING" },
+        { day: 16, title: "Custodire nel Cuore",         word: "LUCE" },
+        { day: 17, title: "Un Cammino Nuovo",            word: "67" },
+        { day: 18, title: "L'Attesa Fiduciosa",          word: "3D" },
+        { day: 19, title: "L'Aurora dell'Avvento",       word: "PATRIZIO" },
+        { day: 20, title: "Cuore di Misericordia",       word: "ALT" },
+        { day: 21, title: "La Forza dell'Umiltà",        word: "TENNIS" },
+        { day: 22, title: "Sorgente di Vita",            word: "GTA" },
+        { day: 23, title: "Promessa di Salvezza",        word: "VINO" },
+        { day: 24, title: "La Nascita di Gesù",          word: "ACQUA" }
       ];
 
       const DAY_ICONS = ["🎄", "⭐", "🔔", "🕯️", "❄️", "🎁"];
@@ -682,7 +724,722 @@
           return;
         }
 
+        if (dayNum === 9) {
+          startCookieClickerGame(body, dayNum);
+          return;
+        }
+
         startPlaceholderGame(body, dayNum, cfg);
+      }
+
+      // Gioco del 9 Dicembre: Cookie Clicker dell'Avvento (Obiettivo: 100.000.000 biscotti -> parola "pastori")
+      function startCookieClickerGame(container, dayNum) {
+        const GOAL_COOKIES = 100000000;
+        const DAY9_SAVE_KEY = "calendario_avvento_giorno9_cookie_v1";
+
+        const UPGRADES = [
+          {
+            id: "mattarello",
+            name: "Mattarello d'Oro",
+            icon: "🥖",
+            baseCost: 15,
+            costMult: 1.16,
+            addCpc: 2,
+            addCps: 0,
+            multBonus: 0,
+            desc: "+2 biscotti per clic"
+          },
+          {
+            id: "pastore",
+            name: "Pastore Pasticciere",
+            icon: "🧑‍🌾",
+            baseCost: 50,
+            costMult: 1.16,
+            addCpc: 0,
+            addCps: 4,
+            multBonus: 0,
+            desc: "+4 biscotti al secondo"
+          },
+          {
+            id: "forno",
+            name: "Forno di Betlemme",
+            icon: "🔥",
+            baseCost: 260,
+            costMult: 1.17,
+            addCpc: 12,
+            addCps: 18,
+            multBonus: 0,
+            desc: "+12/clic e +18/sec"
+          },
+          {
+            id: "lanterna",
+            name: "Lanterna del Natale",
+            icon: "🏮",
+            baseCost: 1200,
+            costMult: 1.17,
+            addCpc: 45,
+            addCps: 85,
+            multBonus: 0,
+            desc: "+45/clic e +85/sec"
+          },
+          {
+            id: "fabbrica",
+            name: "Bottega degli Angeli",
+            icon: "👼",
+            baseCost: 6500,
+            costMult: 1.18,
+            addCpc: 220,
+            addCps: 420,
+            multBonus: 0,
+            desc: "+220/clic e +420/sec"
+          },
+          {
+            id: "cometa_mult",
+            name: "Benedizione della Cometa",
+            icon: "☄️",
+            baseCost: 28000,
+            costMult: 1.22,
+            addCpc: 0,
+            addCps: 0,
+            multBonus: 0.25,
+            desc: "+25% produzione totale"
+          },
+          {
+            id: "stella_dorata",
+            name: "Stella Cometa Dorata",
+            icon: "🌟",
+            baseCost: 140000,
+            costMult: 1.2,
+            addCpc: 3500,
+            addCps: 9500,
+            multBonus: 0.15,
+            desc: "+3.500/clic, +9.500/sec e +15%"
+          }
+        ];
+
+        let cookies = 0;
+        let totalCookiesEarned = 0;
+        let totalClicks = 0;
+        let goldenCollected = 0;
+        let owned = UPGRADES.map(() => 0);
+        let cpc = 1;
+        let cps = 0;
+        let prodMultiplier = 1;
+        let wonTriggered = false;
+        let animId = null;
+        let lastFrameTime = 0;
+        let saveAccumTime = 0;
+        let goldenSpawnTimer = 9;
+        let goldenCookie = null;
+        let statusText = "Clicca il biscotto natalizio e acquista potenziamenti fino a 100.000.000!";
+        const pendingTimers = new Set();
+
+        function saveDay9Progress() {
+          try {
+            const payload = {
+              cookies: Math.max(0, Math.floor(cookies)),
+              totalCookiesEarned: Math.max(0, Math.floor(totalCookiesEarned)),
+              totalClicks: Math.max(0, Math.floor(totalClicks)),
+              goldenCollected: Math.max(0, Math.floor(goldenCollected)),
+              owned: owned.map((n) => Math.max(0, Math.floor(Number(n) || 0)))
+            };
+            localStorage.setItem(DAY9_SAVE_KEY, JSON.stringify(payload));
+          } catch (e) {
+            // Ignora errori di storage
+          }
+        }
+
+        function clearDay9Progress() {
+          try {
+            localStorage.removeItem(DAY9_SAVE_KEY);
+          } catch (e) {
+            // Ignora errori di storage
+          }
+        }
+
+        function loadDay9Progress() {
+          try {
+            const raw = localStorage.getItem(DAY9_SAVE_KEY);
+            if (!raw) return false;
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== "object") return false;
+
+            const savedCookies = Number(parsed.cookies);
+            const savedTotalEarned = Number(parsed.totalCookiesEarned);
+            const savedClicks = Number(parsed.totalClicks);
+            const savedGolden = Number(parsed.goldenCollected);
+            const savedOwned = Array.isArray(parsed.owned) ? parsed.owned : [];
+
+            cookies = Number.isFinite(savedCookies) && savedCookies >= 0 ? Math.min(GOAL_COOKIES, savedCookies) : 0;
+            totalCookiesEarned = Number.isFinite(savedTotalEarned) && savedTotalEarned >= cookies ? savedTotalEarned : cookies;
+            totalClicks = Number.isFinite(savedClicks) && savedClicks >= 0 ? Math.floor(savedClicks) : 0;
+            goldenCollected = Number.isFinite(savedGolden) && savedGolden >= 0 ? Math.floor(savedGolden) : 0;
+            owned = UPGRADES.map((_, idx) => {
+              const v = Number(savedOwned[idx]);
+              return Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+            });
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function resetDay9Progress() {
+          if (wonTriggered) return;
+          clearDay9Progress();
+          cookies = 0;
+          totalCookiesEarned = 0;
+          totalClicks = 0;
+          goldenCollected = 0;
+          owned = UPGRADES.map(() => 0);
+          goldenCookie = null;
+          goldenSpawnTimer = 9;
+          saveAccumTime = 0;
+          recalculateStats();
+          statusText = "Progressi del 9 Dicembre azzerati! Riparte da 0 biscotti.";
+          renderUpgrades();
+          renderGoldenCookie();
+          syncUi();
+        }
+
+        function scheduleTimer(fn, delayMs) {
+          const id = window.setTimeout(() => {
+            pendingTimers.delete(id);
+            if (!wonTriggered) {
+              fn();
+            }
+          }, delayMs);
+          pendingTimers.add(id);
+          return id;
+        }
+
+        function clearAllScheduledTimers() {
+          pendingTimers.forEach((id) => window.clearTimeout(id));
+          pendingTimers.clear();
+        }
+
+        function formatNum(val) {
+          const n = Math.floor(val);
+          if (n >= 1000000000) {
+            return `${(val / 1000000000).toFixed(2).replace(".", ",")} Mld`;
+          }
+          if (n >= 1000000) {
+            return `${(val / 1000000).toFixed(2).replace(".", ",")} Mln`;
+          }
+          return n.toLocaleString("it-IT");
+        }
+
+        function getUpgradeCost(idx) {
+          const upg = UPGRADES[idx];
+          return Math.floor(upg.baseCost * Math.pow(upg.costMult, owned[idx]));
+        }
+
+        function recalculateStats() {
+          let baseClick = 1;
+          let baseAuto = 0;
+          let mult = 1;
+
+          for (let i = 0; i < UPGRADES.length; i++) {
+            const count = owned[i];
+            if (count <= 0) continue;
+            baseClick += UPGRADES[i].addCpc * count;
+            baseAuto += UPGRADES[i].addCps * count;
+            mult += UPGRADES[i].multBonus * count;
+          }
+
+          prodMultiplier = mult;
+          cpc = Math.max(1, Math.round(baseClick * prodMultiplier));
+          cps = Math.max(0, baseAuto * prodMultiplier);
+        }
+
+        function checkWin() {
+          if (wonTriggered) return false;
+          if (cookies >= GOAL_COOKIES) {
+            wonTriggered = true;
+            cookies = GOAL_COOKIES;
+            clearDay9Progress();
+            clearAllScheduledTimers();
+            if (animId) {
+              cancelAnimationFrame(animId);
+              animId = null;
+            }
+            markDayWon(dayNum);
+            return true;
+          }
+          return false;
+        }
+
+        function spawnFloatingNumber(amount, clientX, clientY) {
+          const stageEl = container.querySelector("#cc-click-stage");
+          if (!stageEl) return;
+          const rect = stageEl.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+
+          const x = typeof clientX === "number"
+            ? Math.max(24, Math.min(rect.width - 24, clientX - rect.left))
+            : rect.width * 0.5 + (Math.random() - 0.5) * 50;
+          const y = typeof clientY === "number"
+            ? Math.max(24, Math.min(rect.height - 20, clientY - rect.top))
+            : rect.height * 0.45;
+
+          const el = document.createElement("div");
+          el.className = "cc-float-text absolute z-20 font-bold text-sm sm:text-base text-amber-200 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] select-none";
+          el.style.left = `${x}px`;
+          el.style.top = `${y}px`;
+          el.textContent = `+${formatNum(amount)}`;
+          stageEl.appendChild(el);
+
+          scheduleTimer(() => {
+            if (el.parentNode) el.parentNode.removeChild(el);
+          }, 840);
+        }
+
+        function spawnClickBurst(clientX, clientY) {
+          const stageEl = container.querySelector("#cc-click-stage");
+          if (!stageEl) return;
+          const rect = stageEl.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+
+          const cx = typeof clientX === "number"
+            ? Math.max(20, Math.min(rect.width - 20, clientX - rect.left))
+            : rect.width * 0.5;
+          const cy = typeof clientY === "number"
+            ? Math.max(20, Math.min(rect.height - 20, clientY - rect.top))
+            : rect.height * 0.5;
+
+          // Onda d'urto luminosa
+          const ring = document.createElement("div");
+          ring.className = "cc-pulse-ring absolute z-10 w-24 h-24 rounded-full border-2 border-amber-300/80 -translate-x-1/2 -translate-y-1/2";
+          ring.style.left = `${cx}px`;
+          ring.style.top = `${cy}px`;
+          stageEl.appendChild(ring);
+          scheduleTimer(() => {
+            if (ring.parentNode) ring.parentNode.removeChild(ring);
+          }, 560);
+
+          // Briciole dorate e gocce di cioccolato che schizzano
+          const crumbColors = ["#d97706", "#fbbf24", "#451a03", "#fef3c7"];
+          for (let i = 0; i < 6; i++) {
+            const angle = (Math.PI * 2 * i) / 6 + (Math.random() - 0.5) * 0.45;
+            const dist = 26 + Math.random() * 24;
+            const tx = Math.cos(angle) * dist;
+            const ty = Math.sin(angle) * dist - 14;
+            const crumb = document.createElement("span");
+            crumb.className = "cc-crumb absolute z-10 rounded-full border border-zinc-900/50";
+            const size = 4 + Math.round(Math.random() * 4);
+            crumb.style.width = `${size}px`;
+            crumb.style.height = `${size}px`;
+            crumb.style.left = `${cx}px`;
+            crumb.style.top = `${cy}px`;
+            crumb.style.backgroundColor = crumbColors[i % crumbColors.length];
+            crumb.style.setProperty("--tx", `${tx.toFixed(1)}px`);
+            crumb.style.setProperty("--ty", `${ty.toFixed(1)}px`);
+            stageEl.appendChild(crumb);
+
+            scheduleTimer(() => {
+              if (crumb.parentNode) crumb.parentNode.removeChild(crumb);
+            }, 680);
+          }
+        }
+
+        function animateCookieBounce() {
+          const btn = container.querySelector("#cc-cookie-btn");
+          if (!btn) return;
+          btn.style.transform = "scale(0.91) rotate(-1.5deg)";
+          scheduleTimer(() => {
+            if (btn) btn.style.transform = "scale(1.04) rotate(1deg)";
+            scheduleTimer(() => {
+              if (btn) btn.style.transform = "scale(1) rotate(0deg)";
+            }, 90);
+          }, 85);
+        }
+
+        function handleCookieClick(e) {
+          if (wonTriggered) return;
+          cookies += cpc;
+          totalCookiesEarned += cpc;
+          totalClicks += 1;
+          animateCookieBounce();
+          spawnFloatingNumber(cpc, e && e.clientX, e && e.clientY);
+          spawnClickBurst(e && e.clientX, e && e.clientY);
+          saveDay9Progress();
+          if (checkWin()) return;
+          syncUi();
+        }
+
+        function renderGoldenCookie() {
+          const layer = container.querySelector("#cc-golden-layer");
+          if (!layer) return;
+          if (!goldenCookie) {
+            layer.innerHTML = "";
+            return;
+          }
+
+          // Area cliccabile/toccabile ampia con pointer-events-auto e z-index elevato sopra il palco
+          layer.innerHTML = `
+            <button
+              type="button"
+              id="cc-golden-btn"
+              aria-label="Raccogli Stella Bonus"
+              title="Stella Bonus! Tocca o clicca per riscuotere"
+              style="left: ${goldenCookie.xPct}%; top: ${goldenCookie.yPct}%;"
+              class="pointer-events-auto absolute z-40 -translate-x-1/2 -translate-y-1/2 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-yellow-100 via-amber-300 to-amber-600 border-2 border-white shadow-[0_0_20px_rgba(250,204,21,0.98)] flex items-center justify-center text-2xl font-bold animate-bounce cursor-pointer touch-manipulation select-none"
+            >
+              ⭐
+            </button>
+          `;
+
+          const gBtn = layer.querySelector("#cc-golden-btn");
+          if (gBtn) {
+            let claimed = false;
+            const claimGoldenBonus = (ev) => {
+              if (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+              }
+              if (claimed || !goldenCookie || wonTriggered) return;
+              claimed = true;
+
+              const bonus = Math.max(50, Math.round(cpc * 16 + cps * 15));
+              cookies += bonus;
+              totalCookiesEarned += bonus;
+              goldenCollected += 1;
+              goldenCookie = null;
+              goldenSpawnTimer = 11 + Math.random() * 6;
+              statusText = `Stella Bonus raccolta! +${formatNum(bonus)} biscotti! (Tot. stelle: ${goldenCollected})`;
+
+              const clientX = ev && typeof ev.clientX === "number" ? ev.clientX : undefined;
+              const clientY = ev && typeof ev.clientY === "number" ? ev.clientY : undefined;
+              spawnFloatingNumber(bonus, clientX, clientY);
+              renderGoldenCookie();
+              saveDay9Progress();
+              if (checkWin()) return;
+              syncUi();
+            };
+
+            gBtn.addEventListener("pointerdown", claimGoldenBonus);
+            gBtn.addEventListener("click", claimGoldenBonus);
+          }
+        }
+
+        function buyUpgrade(idx) {
+          if (wonTriggered) return;
+          const cost = getUpgradeCost(idx);
+          if (cookies < cost) return;
+          cookies -= cost;
+          owned[idx] += 1;
+          recalculateStats();
+          statusText = `Acquistato "${UPGRADES[idx].name}" (liv. ${owned[idx]})!`;
+          saveDay9Progress();
+          renderUpgrades();
+          syncUi();
+        }
+
+        function renderUpgrades() {
+          const listEl = container.querySelector("#cc-upgrades-list");
+          if (!listEl) return;
+
+          listEl.innerHTML = UPGRADES.map((upg, idx) => {
+            const cost = getUpgradeCost(idx);
+            const canAfford = cookies >= cost;
+            return `
+              <button
+                type="button"
+                data-upg-idx="${idx}"
+                ${canAfford ? "" : "disabled"}
+                class="cc-upg-btn w-full rounded-lg border-2 ${canAfford ? "border-zinc-900 bg-white hover:bg-amber-50 cursor-pointer" : "border-zinc-400 bg-zinc-100 opacity-65 cursor-not-allowed"} p-2 flex items-center justify-between gap-2 text-left transition"
+              >
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-xl shrink-0">${upg.icon}</span>
+                  <div class="min-w-0">
+                    <div class="text-xs sm:text-sm font-bold text-zinc-900 truncate">
+                      ${upg.name} <span class="text-amber-800">(x${owned[idx]})</span>
+                    </div>
+                    <div class="text-[11px] text-zinc-600 truncate">${upg.desc}</div>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-xs font-bold ${canAfford ? "text-emerald-800" : "text-rose-800"}">
+                    ${formatNum(cost)} 🍪
+                  </div>
+                </div>
+              </button>
+            `;
+          }).join("");
+
+          listEl.querySelectorAll(".cc-upg-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const idx = parseInt(btn.getAttribute("data-upg-idx"), 10);
+              if (!Number.isNaN(idx)) {
+                buyUpgrade(idx);
+              }
+            });
+          });
+        }
+
+        function syncUi() {
+          const countEl = container.querySelector("#cc-count");
+          const cpsEl = container.querySelector("#cc-cps");
+          const cpcEl = container.querySelector("#cc-cpc");
+          const multEl = container.querySelector("#cc-mult");
+          const barEl = container.querySelector("#cc-bar");
+          const msgEl = container.querySelector("#cc-msg");
+          const clicksEl = container.querySelector("#cc-total-clicks");
+          const goldenEl = container.querySelector("#cc-golden-total");
+
+          const pct = Math.min(100, Math.max(0, (cookies / GOAL_COOKIES) * 100));
+          if (countEl) countEl.textContent = `${formatNum(cookies)} / 100.000.000`;
+          if (cpsEl) cpsEl.textContent = `${formatNum(cps)}/s`;
+          if (cpcEl) cpcEl.textContent = `+${formatNum(cpc)}`;
+          if (multEl) multEl.textContent = `x${prodMultiplier.toFixed(2).replace(".", ",")}`;
+          if (barEl) barEl.style.width = `${pct.toFixed(2)}%`;
+          if (msgEl) msgEl.textContent = statusText;
+          if (clicksEl) clicksEl.textContent = formatNum(totalClicks);
+          if (goldenEl) goldenEl.textContent = formatNum(goldenCollected);
+
+          const listEl = container.querySelector("#cc-upgrades-list");
+          if (listEl) {
+            listEl.querySelectorAll(".cc-upg-btn").forEach((btn) => {
+              const idx = parseInt(btn.getAttribute("data-upg-idx"), 10);
+              if (Number.isNaN(idx)) return;
+              const cost = getUpgradeCost(idx);
+              const canAfford = cookies >= cost;
+              btn.disabled = !canAfford;
+              if (canAfford) {
+                btn.className = "cc-upg-btn w-full rounded-lg border-2 border-zinc-900 bg-white hover:bg-amber-50 cursor-pointer p-2 flex items-center justify-between gap-2 text-left transition";
+              } else {
+                btn.className = "cc-upg-btn w-full rounded-lg border-2 border-zinc-400 bg-zinc-100 opacity-65 cursor-not-allowed p-2 flex items-center justify-between gap-2 text-left transition";
+              }
+            });
+          }
+        }
+
+        container.innerHTML = `
+          <div class="w-full max-w-xl flex flex-col gap-3 select-none">
+            <div class="border-2 border-zinc-900 rounded-xl bg-amber-50 p-2.5 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-1 text-xs sm:text-sm font-bold text-zinc-900 mb-1.5">
+                <span>Biscotti: <span id="cc-count" class="text-amber-900">0 / 100.000.000</span></span>
+                <span>Clic: <span id="cc-cpc" class="text-orange-800">+1</span></span>
+                <span>Auto: <span id="cc-cps" class="text-emerald-800">0/s</span></span>
+                <span>Bonus: <span id="cc-mult" class="text-purple-900">x1,00</span></span>
+              </div>
+              <div class="w-full h-3 bg-white border-2 border-zinc-900 rounded-full overflow-hidden">
+                <div id="cc-bar" class="h-full bg-gradient-to-r from-amber-500 via-orange-500 to-emerald-600 transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div
+                id="cc-click-stage"
+                class="relative h-56 sm:h-64 rounded-xl border-2 border-zinc-900 bg-gradient-to-b from-slate-900 via-amber-950 to-zinc-950 flex items-center justify-center overflow-hidden shadow-inner"
+              >
+                <!-- Raggi dorati rotanti dietro il biscotto -->
+                <svg class="cc-rays absolute w-56 h-56 opacity-25 pointer-events-none" viewBox="0 0 200 200" aria-hidden="true">
+                  <g fill="#fbbf24">
+                    <polygon points="100,100 92,4 108,4" />
+                    <polygon points="100,100 92,4 108,4" transform="rotate(30 100 100)" />
+                    <polygon points="100,100 92,4 108,4" transform="rotate(60 100 100)" />
+                    <polygon points="100,100 92,4 108,4" transform="rotate(90 100 100)" />
+                    <polygon points="100,100 92,4 108,4" transform="rotate(120 100 100)" />
+                    <polygon points="100,100 92,4 108,4" transform="rotate(150 100 100)" />
+                    <polygon points="100,100 92,4 108,4" transform="rotate(180 100 100)" />
+                    <polygon points="100,100 92,4 108,4" transform="rotate(210 100 100)" />
+                    <polygon points="100,100 92,4 108,4" transform="rotate(240 100 100)" />
+                    <polygon points="100,100 92,4 108,4" transform="rotate(270 100 100)" />
+                    <polygon points="100,100 92,4 108,4" transform="rotate(300 100 100)" />
+                    <polygon points="100,100 92,4 108,4" transform="rotate(330 100 100)" />
+                  </g>
+                </svg>
+
+                <!-- Biscotto artigianale dettagliato in SVG multi-strato -->
+                <button
+                  type="button"
+                  id="cc-cookie-btn"
+                  aria-label="Clicca il biscotto natalizio"
+                  class="relative z-10 w-36 h-36 sm:w-40 sm:h-40 rounded-full flex items-center justify-center cursor-pointer transition-transform duration-100 focus:outline-none drop-shadow-[0_10px_18px_rgba(0,0,0,0.65)]"
+                >
+                  <svg viewBox="0 0 200 200" class="w-full h-full overflow-visible">
+                    <defs>
+                      <radialGradient id="ccDoughGrad" cx="38%" cy="32%" r="68%">
+                        <stop offset="0%" stop-color="#fde68a" />
+                        <stop offset="52%" stop-color="#f59e0b" />
+                        <stop offset="88%" stop-color="#d97706" />
+                        <stop offset="100%" stop-color="#92400e" />
+                      </radialGradient>
+                      <radialGradient id="ccChocGrad" cx="32%" cy="28%" r="72%">
+                        <stop offset="0%" stop-color="#78350f" />
+                        <stop offset="55%" stop-color="#451a03" />
+                        <stop offset="100%" stop-color="#1c0a00" />
+                      </radialGradient>
+                    </defs>
+
+                    <!-- Ombra di base -->
+                    <ellipse cx="102" cy="110" rx="84" ry="82" fill="rgba(0,0,0,0.35)" />
+
+                    <!-- Sagoma organica del biscotto -->
+                    <path
+                      d="M100,14 C122,12 142,20 157,33 C172,46 184,65 186,88 C188,111 182,134 168,153 C154,172 132,185 106,187 C80,189 54,180 36,162 C18,144 12,118 15,92 C18,66 32,42 53,27 C68,17 83,15 100,14 Z"
+                      fill="url(#ccDoughGrad)"
+                      stroke="#451a03"
+                      stroke-width="4.5"
+                    />
+
+                    <!-- Bordo dorato cotto -->
+                    <path
+                      d="M100,21 C119,19 138,26 151,38 C165,50 176,68 178,89 C180,110 174,131 161,148 C148,165 128,177 104,179 C80,181 57,173 41,156 C25,140 19,116 22,92 C25,68 38,47 57,33 C71,24 85,22 100,21 Z"
+                      fill="none"
+                      stroke="#fbbf24"
+                      stroke-width="2.5"
+                      opacity="0.7"
+                    />
+
+                    <!-- Piccole crepe e pori d'impasto -->
+                    <circle cx="66" cy="54" r="3" fill="#b45309" opacity="0.45" />
+                    <circle cx="136" cy="58" r="2.5" fill="#b45309" opacity="0.45" />
+                    <circle cx="52" cy="112" r="3.2" fill="#b45309" opacity="0.4" />
+                    <circle cx="148" cy="124" r="2.8" fill="#b45309" opacity="0.45" />
+                    <circle cx="96" cy="154" r="3" fill="#b45309" opacity="0.4" />
+
+                    <!-- Gocce di cioccolato fondente con riflessi lucidi -->
+                    <g>
+                      <circle cx="68" cy="76" r="13" fill="url(#ccChocGrad)" stroke="#270e02" stroke-width="2" />
+                      <ellipse cx="64" cy="71" rx="4.2" ry="2.4" transform="rotate(-25 64 71)" fill="#ffffff" opacity="0.45" />
+                    </g>
+                    <g>
+                      <circle cx="126" cy="70" r="11.5" fill="url(#ccChocGrad)" stroke="#270e02" stroke-width="2" />
+                      <ellipse cx="122.5" cy="66" rx="3.6" ry="2" transform="rotate(-25 122.5 66)" fill="#ffffff" opacity="0.45" />
+                    </g>
+                    <g>
+                      <circle cx="102" cy="104" r="14.5" fill="url(#ccChocGrad)" stroke="#270e02" stroke-width="2" />
+                      <ellipse cx="97" cy="98.5" rx="4.8" ry="2.6" transform="rotate(-25 97 98.5)" fill="#ffffff" opacity="0.45" />
+                    </g>
+                    <g>
+                      <circle cx="62" cy="126" r="11" fill="url(#ccChocGrad)" stroke="#270e02" stroke-width="2" />
+                      <ellipse cx="59" cy="122" rx="3.4" ry="1.8" transform="rotate(-25 59 122)" fill="#ffffff" opacity="0.45" />
+                    </g>
+                    <g>
+                      <circle cx="136" cy="128" r="12" fill="url(#ccChocGrad)" stroke="#270e02" stroke-width="2" />
+                      <ellipse cx="132" cy="123.5" rx="3.8" ry="2" transform="rotate(-25 132 123.5)" fill="#ffffff" opacity="0.45" />
+                    </g>
+                    <g>
+                      <circle cx="104" cy="46" r="8.5" fill="url(#ccChocGrad)" stroke="#270e02" stroke-width="1.8" />
+                      <circle cx="101.5" cy="43.5" r="2.2" fill="#ffffff" opacity="0.45" />
+                    </g>
+                    <g>
+                      <circle cx="118" cy="150" r="9.5" fill="url(#ccChocGrad)" stroke="#270e02" stroke-width="1.8" />
+                      <circle cx="115" cy="147" r="2.5" fill="#ffffff" opacity="0.45" />
+                    </g>
+
+                    <!-- Scaglie di zucchero / decorazione natalizia -->
+                    <rect x="83" y="60" width="7" height="3" rx="1.5" transform="rotate(20 83 60)" fill="#fef9c3" opacity="0.85" />
+                    <rect x="80" y="136" width="7" height="3" rx="1.5" transform="rotate(-28 80 136)" fill="#fef9c3" opacity="0.85" />
+                    <rect x="144" y="94" width="7" height="3" rx="1.5" transform="rotate(35 144 94)" fill="#fef9c3" opacity="0.85" />
+                  </svg>
+                </button>
+
+                <div id="cc-golden-layer" class="absolute inset-0 z-30 pointer-events-none"></div>
+              </div>
+
+              <div class="border-2 border-zinc-900 rounded-xl bg-amber-50/80 p-2.5 flex flex-col">
+                <div class="text-xs font-bold text-zinc-900 mb-2 flex items-center justify-between">
+                  <span>Potenziamenti</span>
+                  <span class="text-[11px] text-amber-900">Meta: 100 Mln</span>
+                </div>
+                <div id="cc-upgrades-list" class="flex flex-col gap-1.5 max-h-48 overflow-y-auto pr-0.5"></div>
+              </div>
+            </div>
+
+            <div id="cc-msg" class="border-2 border-zinc-900 rounded-lg bg-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-zinc-900">
+              ${statusText}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs font-bold text-zinc-700 px-1">
+              <span>Clic totali: <span id="cc-total-clicks" class="text-zinc-900">0</span></span>
+              <span>Stelle bonus: <span id="cc-golden-total" class="text-amber-800">0</span></span>
+              <button type="button" id="cc-reset-btn" class="sketch-btn px-3 py-1 text-xs font-bold text-rose-900">
+                🗑 Azzera
+              </button>
+            </div>
+          </div>
+        `;
+
+        const restoredDay9 = loadDay9Progress();
+        if (restoredDay9) {
+          statusText = `Progressi salvati ripristinati! (${formatNum(cookies)} biscotti, ${goldenCollected} stelle bonus).`;
+        }
+        recalculateStats();
+        renderUpgrades();
+        renderGoldenCookie();
+        syncUi();
+
+        const cookieBtn = container.querySelector("#cc-cookie-btn");
+        if (cookieBtn) {
+          cookieBtn.addEventListener("click", handleCookieClick);
+        }
+
+        const resetBtn = container.querySelector("#cc-reset-btn");
+        if (resetBtn) {
+          resetBtn.addEventListener("click", resetDay9Progress);
+        }
+
+        function loop(nowMs) {
+          if (wonTriggered) return;
+          if (!lastFrameTime) lastFrameTime = nowMs;
+          const dt = Math.min(0.25, Math.max(0.001, (nowMs - lastFrameTime) / 1000));
+          lastFrameTime = nowMs;
+
+          if (cps > 0) {
+            const produced = cps * dt;
+            cookies += produced;
+            totalCookiesEarned += produced;
+          }
+
+          saveAccumTime += dt;
+          if (saveAccumTime >= 1.0 && !wonTriggered) {
+            saveAccumTime = 0;
+            saveDay9Progress();
+          }
+
+          if (!goldenCookie) {
+            goldenSpawnTimer -= dt;
+            if (goldenSpawnTimer <= 0) {
+              goldenCookie = {
+                xPct: 20 + Math.random() * 60,
+                yPct: 22 + Math.random() * 56
+              };
+              renderGoldenCookie();
+              scheduleTimer(() => {
+                if (goldenCookie && !wonTriggered) {
+                  goldenCookie = null;
+                  goldenSpawnTimer = 12 + Math.random() * 6;
+                  renderGoldenCookie();
+                }
+              }, 11500);
+            }
+          }
+
+          if (checkWin()) return;
+          syncUi();
+
+          if (!wonTriggered) {
+            animId = requestAnimationFrame(loop);
+          }
+        }
+
+        lastFrameTime = performance.now();
+        animId = requestAnimationFrame(loop);
+
+        state.cleanupFn = () => {
+          wonTriggered = true;
+          clearAllScheduledTimers();
+          if (animId) {
+            cancelAnimationFrame(animId);
+            animId = null;
+          }
+          if (cookieBtn) {
+            cookieBtn.removeEventListener("click", handleCookieClick);
+          }
+        };
       }
 
       // Gioco dell'8 Dicembre: Hoops Arcade (16 canestri in 2 minuti -> parola "stella")
@@ -704,7 +1461,6 @@
         let streak = 0;
         let statusText = "Trascina la palla verso il canestro e rilascia: 16 canestri in 2 minuti!";
 
-        // Posizione e movimento del tabellone/canestro
         const HOOP_BASE_X = W * 0.5;
         const HOOP_Y = 128;
         const RIM_HALF_W = 36;
@@ -714,7 +1470,6 @@
         let scoreFlashTimer = 0;
         let lastScoreType = "CANESTRO!";
 
-        // Stato della palla da basket
         const ball = {
           x: W * 0.5,
           y: H - 46,
@@ -731,7 +1486,6 @@
           trail: []
         };
 
-        // Stato trascinamento / swipe
         let isDragging = false;
         let dragStart = null;
         let dragCurrent = null;
@@ -744,7 +1498,7 @@
         }
 
         function resetBallToReady() {
-          const offsetRange = baskets >= 16 ? 125 : baskets >= 8 ? 85 : 40;
+          const offsetRange = baskets >= 10 ? 125 : baskets >= 5 ? 85 : 40;
           const randomOffset = (Math.random() - 0.5) * 2 * offsetRange;
           ball.x = Math.max(58, Math.min(W - 58, W * 0.5 + randomOffset));
           ball.y = H - 46;
@@ -924,10 +1678,9 @@
           if (netShake > 0) netShake = Math.max(0, netShake - dt * 2.8);
           if (scoreFlashTimer > 0) scoreFlashTimer = Math.max(0, scoreFlashTimer - dt);
 
-          // Dopo i primi 4 canestri il canestro inizia a muoversi orizzontalmente (stile Hoops Arcade)
           if (baskets >= 4) {
-            const speedFactor = Math.min(2.6, 1.05 + (baskets - 4) * 0.065);
-            const amplitude = Math.min(128, 48 + (baskets - 4) * 3.4);
+            const speedFactor = Math.min(2.6, 1.05 + (baskets - 4) * 0.08);
+            const amplitude = Math.min(128, 48 + (baskets - 4) * 5.5);
             hoopPhase += dt * speedFactor;
             hoopX = HOOP_BASE_X + Math.sin(hoopPhase) * amplitude;
           } else {
@@ -949,7 +1702,6 @@
               ball.trail.shift();
             }
 
-            // Rimbalzo sulle pareti laterali del cabinato
             if (ball.x - BALL_RADIUS < 14) {
               ball.x = 14 + BALL_RADIUS;
               ball.vx = Math.abs(ball.vx) * 0.72;
@@ -958,12 +1710,10 @@
               ball.vx = -Math.abs(ball.vx) * 0.72;
             }
 
-            // Verifica se la palla è salita sopra l'altezza del ferro
             if (ball.y < HOOP_Y - 12) {
               ball.aboveRimVisited = true;
             }
 
-            // Rimbalzo leggero sulla parte alta del tabellone (quando la palla sta scendendo vicino al centro)
             const boardLeft = hoopX - 54;
             const boardRight = hoopX + 54;
             const boardTop = HOOP_Y - 76;
@@ -979,14 +1729,12 @@
               ball.vy = -Math.abs(ball.vy) * 0.48;
             }
 
-            // Collisione con i due bordi del ferro (sinistro e destro)
             const leftRimX = hoopX - RIM_HALF_W;
             const rightRimX = hoopX + RIM_HALF_W;
             const hitLeft = collideBallWithPoint(leftRimX, HOOP_Y, 0.62);
             const hitRight = collideBallWithPoint(rightRimX, HOOP_Y, 0.62);
             const cleanSwish = !hitLeft && !hitRight && !ball.scoredThisShot;
 
-            // Rilevamento canestro: passaggio dall'alto verso il basso attraverso il cerchio
             if (
               !ball.scoredThisShot &&
               ball.aboveRimVisited &&
@@ -1002,7 +1750,6 @@
               scoreFlashTimer = 0.85;
               lastScoreType = cleanSwish ? "SWISH PULITO! +1" : "CANESTRO! +1";
 
-              // Rallenta leggermente la palla mentre attraversa la retina
               ball.vx *= 0.45;
               ball.vy *= 0.65;
 
@@ -1016,7 +1763,6 @@
                 : `${lastScoreType} Totale: ${baskets} / ${GOAL_BASKETS} canestri.`;
             }
 
-            // Reset palla quando cade in basso o resta in volo troppo a lungo
             if (ball.y > H + 34 || ball.flightTime > 3.6) {
               if (!ball.scoredThisShot) {
                 streak = 0;
@@ -1041,7 +1787,6 @@
           ctx.translate(x, y);
           ctx.rotate(rot);
 
-          // Ombra e sfera arancione
           const grad = ctx.createRadialGradient(-radius * 0.32, -radius * 0.35, 2, 0, 0, radius);
           grad.addColorStop(0, "#fdba74");
           grad.addColorStop(0.55, "#ea580c");
@@ -1056,7 +1801,6 @@
           ctx.lineWidth = 2;
           ctx.stroke();
 
-          // Cuciture della palla
           ctx.strokeStyle = "#27272a";
           ctx.lineWidth = 1.4;
           ctx.beginPath();
@@ -1082,7 +1826,6 @@
           ctx.save();
           ctx.scale(dpr, dpr);
 
-          // Sfondo cabinato arcade natalizio
           const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
           bgGrad.addColorStop(0, "#111827");
           bgGrad.addColorStop(0.62, "#1f2937");
@@ -1090,12 +1833,10 @@
           ctx.fillStyle = bgGrad;
           ctx.fillRect(0, 0, W, H);
 
-          // Luci arcade sul fondo
           ctx.strokeStyle = "rgba(251, 191, 36, 0.14)";
           ctx.lineWidth = 2;
           ctx.strokeRect(14, 10, W - 28, H - 20);
 
-          // Rampa / parquet inferiore del cabinato
           const floorGrad = ctx.createLinearGradient(0, H - 78, 0, H);
           floorGrad.addColorStop(0, "#78350f");
           floorGrad.addColorStop(1, "#451a03");
@@ -1109,7 +1850,6 @@
           ctx.lineTo(W - 14, H - 76);
           ctx.stroke();
 
-          // Tabellone trasparente con cornice bianca e rossa
           const boardW = 112;
           const boardH = 74;
           const boardX = hoopX - boardW / 2;
@@ -1123,12 +1863,10 @@
           ctx.fill();
           ctx.stroke();
 
-          // Riquadro interno rosso del tabellone
           ctx.strokeStyle = "#dc2626";
           ctx.lineWidth = 3;
           ctx.strokeRect(hoopX - 24, HOOP_Y - 46, 48, 36);
 
-          // Retina sotto il ferro (animata quando si fa canestro)
           const sway = Math.sin(netShake * Math.PI * 5) * netShake * 9;
           const netTopLeft = hoopX - RIM_HALF_W + 4;
           const netTopRight = hoopX + RIM_HALF_W - 4;
@@ -1154,7 +1892,6 @@
           ctx.lineTo(netTopRight - 8 + sway * 0.45, HOOP_Y + 29);
           ctx.stroke();
 
-          // Scia della palla in volo
           for (let i = 0; i < ball.trail.length; i++) {
             const tr = ball.trail[i];
             const ratio = (i + 1) / ball.trail.length;
@@ -1164,7 +1901,6 @@
             ctx.fill();
           }
 
-          // Guida di mira durante il trascinamento
           if (isDragging && dragStart && dragCurrent && !ball.inFlight && !gameOver) {
             const dx = dragCurrent.x - dragStart.x;
             const dy = dragCurrent.y - dragStart.y;
@@ -1186,10 +1922,8 @@
             }
           }
 
-          // Palla da basket
           drawBasketball(ball.x, ball.y, BALL_RADIUS, ball.rotation);
 
-          // Ferro arancione anteriore
           ctx.strokeStyle = "#ea580c";
           ctx.lineWidth = 6;
           ctx.lineCap = "round";
@@ -1205,7 +1939,6 @@
           ctx.lineTo(hoopX + RIM_HALF_W - 2, HOOP_Y - 1.5);
           ctx.stroke();
 
-          // Effetto testuale al canestro segnato
           if (scoreFlashTimer > 0) {
             ctx.save();
             ctx.globalAlpha = Math.min(1, scoreFlashTimer * 1.5);
@@ -1228,7 +1961,6 @@
           const dx = dragCurrent.x - dragStart.x;
           const dy = dragCurrent.y - dragStart.y;
 
-          // Richiede uno swipe verso l'alto verso il canestro
           if (dy > -16) {
             statusText = "Trascina verso l'alto in direzione del canestro per tirare!";
             syncHud();
@@ -4554,80 +5286,135 @@
           }
           if (bankroll <= 0) {
             bankroll = 0;
-            phase = "bankrupt";
-            setNotice("Banca rotta! Hai terminato i soldi. Premi Retry per ripartire da 10€.", "lose");
+            currentBet = 0;
+            roundWager = 0;
+            phase = "busted";
+            setNotice("Sei rimasto a 0€! Premi Ricomincia (10€) per riprovare.", "danger");
+            return true;
           }
           return false;
         }
 
-        function finishRound(outcome, message) {
-          for (const c of dealerHand) c.hidden = false;
-
-          let returnAmount = 0;
-          if (outcome === "blackjack") {
-            returnAmount = Math.round(roundWager * 2.5);
-            bankroll += returnAmount;
-            setNotice(message, "win");
-          } else if (outcome === "win") {
-            returnAmount = roundWager * 2;
-            bankroll += returnAmount;
-            setNotice(message, "win");
-          } else if (outcome === "push") {
-            returnAmount = roundWager;
-            bankroll += returnAmount;
-            setNotice(message, "push");
-          } else {
-            returnAmount = 0;
-            setNotice(message, "lose");
-          }
-
-          phase = "roundOver";
-          if (!checkTargetOrBankrupt()) {
-            currentBet = clampBet(baseBet);
-          }
-          renderGame();
+        function startNewShoeAndRound() {
+          bankroll = START_BANKROLL;
+          baseBet = 5;
+          currentBet = 5;
+          roundWager = 0;
+          deck = createDeck();
+          playerHand = [];
+          dealerHand = [];
+          phase = "betting";
+          setNotice("Nuova partita da 10€! Scegli la puntata e premi Distribuisci.", "neutral");
+          render();
         }
 
-        function startDeal() {
-          if (phase !== "betting" && phase !== "roundOver") return;
-          if (bankroll <= 0) {
-            checkTargetOrBankrupt();
-            renderGame();
-            return;
+        function dealRound() {
+          if (phase !== "betting" || bankroll <= 0) return;
+          if (deck.length < 12) {
+            deck = createDeck();
           }
 
-          baseBet = clampBet(currentBet);
-          currentBet = baseBet;
+          currentBet = clampBet(currentBet || baseBet);
           roundWager = currentBet;
           bankroll -= roundWager;
 
-          deck = createDeck();
           playerHand = [drawCard(false), drawCard(false)];
           dealerHand = [drawCard(false), drawCard(true)];
-          phase = "playerTurn";
-          setNotice(`Mano iniziata con ${roundWager}€ sul piatto. Carta, Stai o Raddoppia?`, "neutral");
 
           const pBj = isNaturalBlackjack(playerHand);
           const dBj = isNaturalBlackjack(dealerHand);
 
-          if (pBj && dBj) {
-            finishRound("push", "Doppio Blackjack naturale! Puntata restituita.");
-            return;
-          }
-          if (pBj) {
-            finishRound("blackjack", `Blackjack naturale! Vinci ${Math.round(roundWager * 2.5)}€!`);
-            return;
-          }
-          if (dBj) {
-            finishRound("lose", "Il banco ha Blackjack naturale! Hai perso la mano.");
+          if (pBj || dBj) {
+            dealerHand.forEach((c) => { c.hidden = false; });
+            if (pBj && dBj) {
+              bankroll += roundWager;
+              phase = "settled";
+              setNotice(`Pareggio con Blackjack per entrambi! Puntata di ${roundWager}€ restituita.`, "neutral");
+            } else if (pBj) {
+              const payout = Math.round(roundWager * 2.5);
+              bankroll += payout;
+              phase = "settled";
+              setNotice(`Blackjack! Vincita totale ${payout}€ sul piatto da ${roundWager}€!`, "success");
+            } else {
+              phase = "settled";
+              setNotice(`Il Banco ha Blackjack naturale. Hai perso ${roundWager}€.`, "danger");
+            }
+            if (checkTargetOrBankrupt()) {
+              render();
+              return;
+            }
+            currentBet = clampBet(baseBet);
+            render();
             return;
           }
 
-          renderGame();
+          phase = "player_turn";
+          setNotice("Tocca a te: Carta, Stai o Raddoppia?", "neutral");
+          render();
         }
 
-        function resolveDealerTurn() {
-          for (const c of dealerHand) c.hidden = false;
+        function hitPlayer() {
+          if (phase !== "player_turn") return;
+          playerHand.push(drawCard(false));
+          const pScore = handScore(playerHand, true);
+
+          if (pScore > 21) {
+            dealerHand.forEach((c) => { c.hidden = false; });
+            phase = "settled";
+            setNotice(`Sballato con ${pScore}! Hai perso ${roundWager}€.`, "danger");
+            if (checkTargetOrBankrupt()) {
+              render();
+              return;
+            }
+            currentBet = clampBet(baseBet);
+            render();
+            return;
+          }
+
+          if (pScore === 21) {
+            standAndDealerTurn();
+            return;
+          }
+
+          setNotice(`Hai ${pScore}. Puoi chiedere Carta o Stare.`, "neutral");
+          render();
+        }
+
+        function doubleDown() {
+          if (phase !== "player_turn") return;
+          if (playerHand.length !== 2 || bankroll < roundWager) {
+            setNotice("Puoi raddoppiare solo con 2 carte e saldo sufficiente.", "danger");
+            render();
+            return;
+          }
+
+          const extra = roundWager;
+          bankroll -= extra;
+          roundWager += extra;
+          playerHand.push(drawCard(false));
+          const pScore = handScore(playerHand, true);
+
+          if (pScore > 21) {
+            dealerHand.forEach((c) => { c.hidden = false; });
+            phase = "settled";
+            setNotice(`Raddoppio sballato con ${pScore}! Hai perso ${roundWager}€.`, "danger");
+            if (checkTargetOrBankrupt()) {
+              render();
+              return;
+            }
+            currentBet = clampBet(baseBet);
+            render();
+            return;
+          }
+
+          standAndDealerTurn();
+        }
+
+        function standAndDealerTurn() {
+          if (phase !== "player_turn") return;
+          phase = "dealer_turn";
+          dealerHand.forEach((c) => { c.hidden = false; });
+
           while (handScore(dealerHand, true) < 17) {
             dealerHand.push(drawCard(false));
           }
@@ -4636,326 +5423,278 @@
           const dScore = handScore(dealerHand, true);
 
           if (dScore > 21) {
-            finishRound("win", `Il banco sballa (${dScore})! Vinci ${roundWager * 2}€!`);
+            const winReturn = roundWager * 2;
+            bankroll += winReturn;
+            setNotice(`Il Banco sballa con ${dScore}! Vinci ${roundWager}€ (incassi ${winReturn}€).`, "success");
           } else if (pScore > dScore) {
-            finishRound("win", `Vinci tu (${pScore} a ${dScore})! Incassi ${roundWager * 2}€!`);
+            const winReturn = roundWager * 2;
+            bankroll += winReturn;
+            setNotice(`Hai vinto ${pScore} a ${dScore}! Incassi ${winReturn}€.`, "success");
           } else if (pScore < dScore) {
-            finishRound("lose", `Vince il banco (${dScore} a ${pScore}). Hai perso ${roundWager}€.`);
+            setNotice(`Vince il Banco ${dScore} a ${pScore}. Hai perso ${roundWager}€.`, "danger");
           } else {
-            finishRound("push", `Pareggio (${pScore} - ${dScore})! Puntata di ${roundWager}€ restituita.`);
+            bankroll += roundWager;
+            setNotice(`Push (${pScore} pari)! Puntata di ${roundWager}€ restituita.`, "neutral");
           }
-        }
 
-        function hitAction() {
-          if (phase !== "playerTurn") return;
-          playerHand.push(drawCard(false));
-          const pScore = handScore(playerHand, true);
-
-          if (pScore > 21) {
-            finishRound("lose", `Hai sballato con ${pScore}! Hai perso ${roundWager}€.`);
+          phase = "settled";
+          if (checkTargetOrBankrupt()) {
+            render();
             return;
           }
-          if (pScore === 21) {
-            resolveDealerTurn();
-            return;
-          }
-
-          setNotice(`Hai ${pScore}. Vuoi un'altra carta o preferisci stare?`, "neutral");
-          renderGame();
-        }
-
-        function standAction() {
-          if (phase !== "playerTurn") return;
-          resolveDealerTurn();
-        }
-
-        function doubleDownAction() {
-          if (phase !== "playerTurn") return;
-          if (playerHand.length !== 2 || bankroll < roundWager) return;
-
-          bankroll -= roundWager;
-          roundWager *= 2;
-          currentBet = roundWager;
-          playerHand.push(drawCard(false));
-
-          const pScore = handScore(playerHand, true);
-          if (pScore > 21) {
-            finishRound("lose", `Raddoppio sballato (${pScore})! Hai perso ${roundWager}€.`);
-            return;
-          }
-          resolveDealerTurn();
-        }
-
-        function retryBankroll() {
-          bankroll = START_BANKROLL;
-          baseBet = 5;
           currentBet = clampBet(baseBet);
-          roundWager = 0;
+          render();
+        }
+
+        function nextBettingRound() {
+          if (phase !== "settled" || bankroll <= 0) return;
+          phase = "betting";
           playerHand = [];
           dealerHand = [];
-          phase = "betting";
-          setNotice("Nuovo tentativo da 10€! Scegli la puntata per iniziare.", "neutral");
-          renderGame();
+          roundWager = 0;
+          currentBet = clampBet(baseBet);
+          setNotice("Scegli la puntata e premi Distribuisci per la prossima mano.", "neutral");
+          render();
         }
 
         function renderCardHtml(card) {
           if (card.hidden) {
             return `
-              <div class="w-14 h-20 sm:w-16 sm:h-24 rounded-lg border-2 border-amber-300 bg-gradient-to-br from-red-900 via-red-800 to-red-950 shadow-md flex items-center justify-center select-none">
-                <div class="w-9 h-14 sm:w-11 sm:h-18 rounded border border-amber-300/60 flex items-center justify-center text-amber-200 font-bold text-sm">
-                  ✦
+              <div class="w-14 h-20 sm:w-16 sm:h-24 rounded-lg border-2 border-zinc-900 bg-gradient-to-br from-red-800 via-red-900 to-zinc-950 flex items-center justify-center shadow-md shrink-0">
+                <div class="w-9 h-14 sm:w-11 sm:h-16 rounded border border-amber-300/70 flex items-center justify-center text-amber-200 text-base font-bold">
+                  🎄
                 </div>
               </div>
             `;
           }
-
           const colorCls = card.isRed ? "text-red-600" : "text-zinc-900";
           return `
-            <div class="w-14 h-20 sm:w-16 sm:h-24 rounded-lg border-2 border-zinc-900 bg-white shadow-md p-1.5 flex flex-col justify-between select-none ${colorCls}">
-              <div class="text-xs sm:text-sm font-bold leading-none text-left">${card.rank}${card.suit}</div>
-              <div class="text-xl sm:text-2xl font-bold leading-none text-center">${card.suit}</div>
-              <div class="text-xs sm:text-sm font-bold leading-none text-right rotate-180">${card.rank}${card.suit}</div>
+            <div class="w-14 h-20 sm:w-16 sm:h-24 rounded-lg border-2 border-zinc-900 bg-white flex flex-col justify-between p-1.5 shadow-md shrink-0 ${colorCls}">
+              <div class="text-xs sm:text-sm font-bold leading-none">${card.rank}${card.suit}</div>
+              <div class="text-xl sm:text-2xl text-center leading-none">${card.suit}</div>
+              <div class="text-xs sm:text-sm font-bold leading-none self-end rotate-180">${card.rank}${card.suit}</div>
             </div>
           `;
         }
 
-        function getNoticeStyle() {
-          if (noticeTone === "win") {
-            return "bg-emerald-600 text-white border-emerald-950";
-          }
-          if (noticeTone === "lose") {
-            return "bg-red-600 text-white border-red-950";
-          }
-          if (noticeTone === "push") {
-            return "bg-amber-300 text-zinc-950 border-amber-900";
-          }
-          return "bg-white text-zinc-900 border-zinc-900";
-        }
-
-        function renderGame() {
-          const dealerShownScore = handScore(dealerHand, false);
-          const dealerFullScore = handScore(dealerHand, true);
-          const dealerHasHidden = dealerHand.some((c) => c.hidden);
-          const dealerScoreLabel = dealerHand.length === 0
+        function render() {
+          const pct = Math.max(0, Math.min(100, Math.round((bankroll / TARGET_BANKROLL) * 100)));
+          const dealerVisibleScore = handScore(dealerHand, false);
+          const dealerFinalScore = handScore(dealerHand, true);
+          const hasHiddenDealerCard = dealerHand.some((c) => c.hidden);
+          const dealerScoreText = dealerHand.length === 0
             ? "-"
-            : dealerHasHidden
-              ? `${dealerShownScore} + ?`
-              : `${dealerFullScore}`;
+            : hasHiddenDealerCard
+              ? `${dealerVisibleScore} + ?`
+              : `${dealerFinalScore}`;
+          const playerScoreText = playerHand.length === 0 ? "-" : `${handScore(playerHand, true)}`;
 
-          const playerScoreLabel = playerHand.length === 0 ? "-" : `${handScore(playerHand, true)}`;
-          const pct = Math.min(100, Math.max(0, Math.round((bankroll / TARGET_BANKROLL) * 100)));
+          const canDouble = phase === "player_turn" && playerHand.length === 2 && bankroll >= roundWager;
 
-          const canAdjustBet = phase === "betting" || phase === "roundOver";
-          const canDouble = phase === "playerTurn" && playerHand.length === 2 && bankroll >= roundWager;
+          const noticeBoxCls = noticeTone === "success"
+            ? "bg-emerald-100 border-emerald-800 text-emerald-950"
+            : noticeTone === "danger"
+              ? "bg-rose-100 border-rose-800 text-rose-950"
+              : "bg-amber-50 border-zinc-900 text-zinc-900";
 
           container.innerHTML = `
             <div class="w-full max-w-lg flex flex-col gap-3">
-              <div class="border-2 border-zinc-900 rounded-lg bg-amber-50 p-3">
-                <div class="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold text-zinc-900 mb-1.5">
-                  <span>Saldo: <span class="${bankroll > 0 ? "text-emerald-800" : "text-red-700"}">${bankroll}€</span></span>
-                  <span>Puntata base: <span class="text-amber-900">${baseBet}€</span></span>
-                  <span>Obiettivo: <span class="text-zinc-900">${TARGET_BANKROLL}€</span></span>
+              <div class="border-2 border-zinc-900 rounded-lg bg-amber-50 p-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-zinc-900 mb-1.5">
+                  <span>Saldo: <span class="text-emerald-800">${bankroll}€</span> / ${TARGET_BANKROLL}€</span>
+                  <span>Piatto: <span class="text-amber-900">${phase === "betting" ? `${clampBet(currentBet || baseBet)}€` : `${roundWager}€`}</span></span>
                 </div>
                 <div class="w-full h-3 bg-white border border-zinc-900 rounded-full overflow-hidden">
                   <div class="h-full bg-emerald-600 transition-all duration-200" style="width: ${pct}%"></div>
                 </div>
               </div>
 
-              <div class="bj-table-felt rounded-2xl p-3 sm:p-4 text-white flex flex-col justify-between gap-3 min-h-[265px]">
-                <div class="text-center">
-                  <div class="text-[11px] sm:text-xs uppercase tracking-widest text-amber-200/90 font-bold">
-                    BLACKJACK PAYS 3 TO 2 • DEALER STANDS ON ALL 17
+              <div class="bj-table-felt rounded-2xl p-3 sm:p-4 text-white flex flex-col justify-between gap-3 min-h-[250px]">
+                <div>
+                  <div class="flex items-center justify-between text-xs font-bold text-amber-200 mb-1.5">
+                    <span>BANCO</span>
+                    <span>Punteggio: ${dealerScoreText}</span>
                   </div>
-                </div>
-
-                <div class="flex flex-col items-center gap-1.5">
-                  <div class="text-xs sm:text-sm font-bold text-amber-100">
-                    Banco (${dealerScoreLabel})
-                  </div>
-                  <div class="flex items-center justify-center gap-2 min-h-[84px] sm:min-h-[96px] flex-wrap">
+                  <div class="flex items-center gap-2 min-h-[84px] sm:min-h-[96px]">
                     ${dealerHand.length > 0
                       ? dealerHand.map(renderCardHtml).join("")
-                      : `<span class="text-xs text-emerald-100/70 italic">In attesa di distribuzione...</span>`}
+                      : `<div class="text-xs text-emerald-100/75 italic">In attesa della distribuzione...</div>`
+                    }
                   </div>
                 </div>
 
-                <div class="flex items-center justify-center gap-2 my-0.5">
-                  <div class="bj-chip w-8 h-8 rounded-full bg-amber-500 text-zinc-950 font-bold text-xs flex items-center justify-center">
-                    €
-                  </div>
-                  <span class="text-xs sm:text-sm font-bold text-amber-100 bg-black/30 px-3 py-1 rounded-full border border-amber-300/40">
-                    Piatto: ${phase === "playerTurn" ? roundWager : currentBet}€
-                  </span>
-                </div>
+                <div class="border-t border-amber-300/30"></div>
 
-                <div class="flex flex-col items-center gap-1.5">
-                  <div class="flex items-center justify-center gap-2 min-h-[84px] sm:min-h-[96px] flex-wrap">
+                <div>
+                  <div class="flex items-center justify-between text-xs font-bold text-amber-200 mb-1.5">
+                    <span>GIOCATORE</span>
+                    <span>Punteggio: ${playerScoreText}</span>
+                  </div>
+                  <div class="flex items-center gap-2 min-h-[84px] sm:min-h-[96px]">
                     ${playerHand.length > 0
                       ? playerHand.map(renderCardHtml).join("")
-                      : `<span class="text-xs text-emerald-100/70 italic">Le tue carte appariranno qui</span>`}
-                  </div>
-                  <div class="text-xs sm:text-sm font-bold text-amber-100">
-                    Tu (${playerScoreLabel})
+                      : `<div class="text-xs text-emerald-100/75 italic">Imposta la puntata qui sotto e premi Distribuisci.</div>`
+                    }
                   </div>
                 </div>
               </div>
 
-              <div class="border-2 rounded-lg px-3 py-2 text-center text-xs sm:text-sm font-bold min-h-[42px] flex items-center justify-center transition-colors ${getNoticeStyle()}">
+              <div class="border-2 rounded-lg px-3 py-2 text-center text-xs sm:text-sm font-bold ${noticeBoxCls}">
                 ${noticeText}
               </div>
 
-              ${phase !== "bankrupt" ? `
-                <div class="border-2 border-zinc-900 rounded-xl bg-amber-50/80 p-3 flex flex-col gap-2.5">
-                  <div class="flex flex-wrap items-center justify-center gap-2">
-                    <button type="button" id="bj-bet-minus" ${!canAdjustBet || currentBet <= 1 ? "disabled" : ""} class="sketch-btn px-3 py-1.5 text-sm font-bold">-1€</button>
-                    <span class="text-sm font-bold text-zinc-900 px-2">Puntata: ${currentBet}€</span>
-                    <button type="button" id="bj-bet-plus" ${!canAdjustBet || currentBet >= bankroll ? "disabled" : ""} class="sketch-btn px-3 py-1.5 text-sm font-bold">+1€</button>
+              ${phase === "betting" ? `
+                <div class="border-2 border-zinc-900 rounded-xl bg-amber-50/70 p-2.5 flex flex-col gap-2">
+                  <div class="flex flex-wrap items-center justify-center gap-1.5">
+                    <button type="button" data-chip="5" ${bankroll < 1 ? "disabled" : ""} class="bj-chip-btn bj-chip rounded-full px-3 py-1 text-xs font-bold bg-red-600 text-white cursor-pointer">
+                      5€
+                    </button>
+                    <button type="button" data-chip="10" ${bankroll < 1 ? "disabled" : ""} class="bj-chip-btn bj-chip rounded-full px-3 py-1 text-xs font-bold bg-blue-700 text-white cursor-pointer">
+                      10€
+                    </button>
+                    <button type="button" data-chip="20" ${bankroll < 1 ? "disabled" : ""} class="bj-chip-btn bj-chip rounded-full px-3 py-1 text-xs font-bold bg-amber-600 text-white cursor-pointer">
+                      20€
+                    </button>
+                    <label class="flex items-center gap-1 text-xs font-bold text-zinc-900 ml-1">
+                      <span>Puntata:</span>
+                      <input
+                        id="bj-bet-input"
+                        type="number"
+                        min="1"
+                        max="${Math.max(1, bankroll)}"
+                        value="${clampBet(currentBet || baseBet)}"
+                        class="w-16 px-2 py-1 rounded border-2 border-zinc-900 bg-white text-zinc-900 text-xs font-bold text-center"
+                      />
+                      <span>€</span>
+                    </label>
                   </div>
-
-                  <div class="flex flex-wrap items-center justify-center gap-2">
-                    <span class="text-xs font-bold text-zinc-700 mr-1">Puntata rapida:</span>
-                    <button type="button" data-quick-bet="5" ${!canAdjustBet || bankroll < 1 ? "disabled" : ""} class="bj-quick-bet sketch-btn px-3 py-1 text-xs sm:text-sm font-bold">5€</button>
-                    <button type="button" data-quick-bet="10" ${!canAdjustBet || bankroll < 1 ? "disabled" : ""} class="bj-quick-bet sketch-btn px-3 py-1 text-xs sm:text-sm font-bold">10€</button>
-                    <button type="button" data-quick-bet="20" ${!canAdjustBet || bankroll < 1 ? "disabled" : ""} class="bj-quick-bet sketch-btn px-3 py-1 text-xs sm:text-sm font-bold">20€</button>
+                  <div class="flex items-center justify-center">
+                    <button type="button" id="bj-deal-btn" class="sketch-btn sketch-btn-gold px-5 py-1.5 text-sm font-bold">
+                      Distribuisci (${clampBet(currentBet || baseBet)}€)
+                    </button>
                   </div>
                 </div>
               ` : ""}
 
-              <div class="flex flex-wrap items-center justify-center gap-2">
-                ${phase === "bankrupt" ? `
-                  <button type="button" id="bj-retry" class="sketch-btn sketch-btn-gold px-5 py-2 text-sm font-bold">
-                    Retry (Riparte da 10€)
-                  </button>
-                ` : canAdjustBet ? `
-                  <button type="button" id="bj-deal" class="sketch-btn sketch-btn-gold px-5 py-2 text-sm font-bold">
-                    ${phase === "roundOver" ? "Nuova Mano" : "Distribuisci"}
-                  </button>
-                ` : `
-                  <button type="button" id="bj-hit" class="sketch-btn sketch-btn-gold px-4 py-2 text-sm font-bold">
+              ${phase === "player_turn" ? `
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                  <button type="button" id="bj-hit-btn" class="sketch-btn sketch-btn-gold px-4 py-1.5 text-sm font-bold">
                     Carta
                   </button>
-                  <button type="button" id="bj-stand" class="sketch-btn px-4 py-2 text-sm font-bold">
+                  <button type="button" id="bj-stand-btn" class="sketch-btn px-4 py-1.5 text-sm font-bold">
                     Stai
                   </button>
-                  <button type="button" id="bj-double" ${!canDouble ? "disabled" : ""} class="sketch-btn px-4 py-2 text-sm font-bold">
+                  <button type="button" id="bj-double-btn" ${canDouble ? "" : "disabled"} class="sketch-btn px-4 py-1.5 text-sm font-bold">
                     Raddoppia
                   </button>
-                `}
-              </div>
+                </div>
+              ` : ""}
+
+              ${phase === "settled" ? `
+                <div class="flex items-center justify-center">
+                  <button type="button" id="bj-next-btn" class="sketch-btn sketch-btn-gold px-5 py-1.5 text-sm font-bold">
+                    Prossima Mano
+                  </button>
+                </div>
+              ` : ""}
+
+              ${phase === "busted" ? `
+                <div class="flex items-center justify-center">
+                  <button type="button" id="bj-restart-btn" class="sketch-btn sketch-btn-gold px-5 py-1.5 text-sm font-bold">
+                    Ricomincia (10€)
+                  </button>
+                </div>
+              ` : ""}
             </div>
           `;
 
-          const minusBtn = container.querySelector("#bj-bet-minus");
-          if (minusBtn) {
-            minusBtn.addEventListener("click", () => {
-              setBaseBet(currentBet - 1);
-              renderGame();
-            });
-          }
-
-          const plusBtn = container.querySelector("#bj-bet-plus");
-          if (plusBtn) {
-            plusBtn.addEventListener("click", () => {
-              setBaseBet(currentBet + 1);
-              renderGame();
-            });
-          }
-
-          container.querySelectorAll(".bj-quick-bet").forEach((btn) => {
+          container.querySelectorAll(".bj-chip-btn").forEach((btn) => {
             btn.addEventListener("click", () => {
-              const val = parseInt(btn.getAttribute("data-quick-bet"), 10);
-              setBaseBet(val);
-              setNotice(`Puntata impostata a ${currentBet}€. Premi Distribuisci per giocare.`, "neutral");
-              renderGame();
+              const amt = parseInt(btn.getAttribute("data-chip"), 10);
+              setBaseBet(amt);
+              setNotice(`Puntata impostata a ${currentBet}€. Premi Distribuisci.`, "neutral");
+              render();
             });
           });
 
-          const dealBtn = container.querySelector("#bj-deal");
-          if (dealBtn) dealBtn.addEventListener("click", startDeal);
+          const betInput = container.querySelector("#bj-bet-input");
+          if (betInput) {
+            betInput.addEventListener("change", () => {
+              setBaseBet(betInput.value);
+              render();
+            });
+          }
 
-          const hitBtn = container.querySelector("#bj-hit");
-          if (hitBtn) hitBtn.addEventListener("click", hitAction);
+          const dealBtn = container.querySelector("#bj-deal-btn");
+          if (dealBtn) {
+            dealBtn.addEventListener("click", () => {
+              if (betInput) setBaseBet(betInput.value);
+              dealRound();
+            });
+          }
 
-          const standBtn = container.querySelector("#bj-stand");
-          if (standBtn) standBtn.addEventListener("click", standAction);
+          const hitBtn = container.querySelector("#bj-hit-btn");
+          if (hitBtn) hitBtn.addEventListener("click", hitPlayer);
 
-          const doubleBtn = container.querySelector("#bj-double");
-          if (doubleBtn) doubleBtn.addEventListener("click", doubleDownAction);
+          const standBtn = container.querySelector("#bj-stand-btn");
+          if (standBtn) standBtn.addEventListener("click", standAndDealerTurn);
 
-          const retryBtn = container.querySelector("#bj-retry");
-          if (retryBtn) retryBtn.addEventListener("click", retryBankroll);
+          const doubleBtn = container.querySelector("#bj-double-btn");
+          if (doubleBtn) doubleBtn.addEventListener("click", doubleDown);
+
+          const nextBtn = container.querySelector("#bj-next-btn");
+          if (nextBtn) nextBtn.addEventListener("click", nextBettingRound);
+
+          const restartBtn = container.querySelector("#bj-restart-btn");
+          if (restartBtn) restartBtn.addEventListener("click", startNewShoeAndRound);
         }
 
-        renderGame();
+        deck = createDeck();
+        render();
 
         state.cleanupFn = () => {
+          deck = [];
           playerHand = [];
           dealerHand = [];
         };
       }
 
-      // Gioco del 2 Dicembre: Block Blast (griglia 8x8, pulizia righe/colonne, parola "ADHD")
+      // Gioco del 2 Dicembre: Block Blast 8x8 -> parola "ADHD"
       function startBlockBlastGame(container, dayNum) {
         const GRID_SIZE = 8;
-        const TARGET_SCORE = 4000;
+        const GOAL_SCORE = 1200;
 
         const PIECE_SHAPES = [
-          { name: "1x1", cells: [[0, 0]], color: "bg-amber-400 border-amber-950" },
-          { name: "2x1", cells: [[0, 0], [0, 1]], color: "bg-sky-400 border-sky-950" },
-          { name: "1x2", cells: [[0, 0], [1, 0]], color: "bg-sky-400 border-sky-950" },
-          { name: "3x1", cells: [[0, 0], [0, 1], [0, 2]], color: "bg-emerald-400 border-emerald-950" },
-          { name: "1x3", cells: [[0, 0], [1, 0], [2, 0]], color: "bg-emerald-400 border-emerald-950" },
-          { name: "2x2", cells: [[0, 0], [0, 1], [1, 0], [1, 1]], color: "bg-rose-400 border-rose-950" },
-          { name: "L-small", cells: [[0, 0], [1, 0], [1, 1]], color: "bg-purple-400 border-purple-950" },
-          { name: "T-mini", cells: [[0, 0], [0, 1], [0, 2], [1, 1]], color: "bg-orange-400 border-orange-950" }
+          { name: "Singolo",    cells: [[0, 0]],                                 cls: "bg-amber-400 border-amber-900" },
+          { name: "Linea 2 O",    cells: [[0, 0], [0, 1]],                         cls: "bg-sky-400 border-sky-900" },
+          { name: "Linea 2 V",    cells: [[0, 0], [1, 0]],                         cls: "bg-sky-400 border-sky-900" },
+          { name: "Linea 3 O",    cells: [[0, 0], [0, 1], [0, 2]],                 cls: "bg-emerald-400 border-emerald-900" },
+          { name: "Linea 3 V",    cells: [[0, 0], [1, 0], [2, 0]],                 cls: "bg-emerald-400 border-emerald-900" },
+          { name: "Quadro 2x2",   cells: [[0, 0], [0, 1], [1, 0], [1, 1]],         cls: "bg-rose-400 border-rose-900" },
+          { name: "L Piccola",    cells: [[0, 0], [1, 0], [1, 1]],                 cls: "bg-violet-400 border-violet-900" },
+          { name: "T Corta",      cells: [[0, 0], [0, 1], [0, 2], [1, 1]],         cls: "bg-orange-400 border-orange-900" }
         ];
 
-        const ALL_BLOCK_COLOR_CLASSES = [
-          "bg-amber-400", "border-amber-950",
-          "bg-sky-400", "border-sky-950",
-          "bg-emerald-400", "border-emerald-950",
-          "bg-rose-400", "border-rose-950",
-          "bg-purple-400", "border-purple-950",
-          "bg-orange-400", "border-orange-950"
-        ];
-        let grid = createEmptyGrid();
-        let tray = [];
-        let selectedPieceIdx = 0;
-        let hoverCell = null;
-        let draggingPieceIdx = null;
-        let dragGhostEl = null;
-        let dragPointerMoved = false;
-        let suppressNextClick = false;
+        let board = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
         let score = 0;
-        let infoText = "Seleziona un blocco in basso e clicca sulla griglia per posizionarlo.";
-        let boundContainer = null;
-        let onContainerClick = null;
-        let onContainerMouseOver = null;
-        let onContainerMouseLeave = null;
-        let onContainerPointerDown = null;
-        let onWindowPointerMove = null;
-        let onWindowPointerUp = null;
-
-        function createEmptyGrid() {
-          return Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
-        }
+        let tray = [null, null, null];
+        let selectedTrayIdx = null;
+        let hoverCell = null;
+        let statusMsg = "Seleziona un blocco in basso e clicca una casella della griglia 8x8.";
 
         function randomPiece() {
           const tpl = PIECE_SHAPES[Math.floor(Math.random() * PIECE_SHAPES.length)];
           return {
             name: tpl.name,
-            color: tpl.color,
-            cells: tpl.cells.map(([r, c]) => [r, c])
+            cells: tpl.cells.map(([r, c]) => [r, c]),
+            cls: tpl.cls
           };
         }
 
-        function refillTrayIfNeeded() {
-          if (tray.length === 0) {
+        function refillTrayIfEmpty() {
+          if (tray.every((item) => item === null)) {
             tray = [randomPiece(), randomPiece(), randomPiece()];
-            selectedPieceIdx = 0;
-          } else if (selectedPieceIdx >= tray.length || !tray[selectedPieceIdx]) {
-            const firstIdx = tray.findIndex(Boolean);
-            selectedPieceIdx = firstIdx >= 0 ? firstIdx : 0;
+            selectedTrayIdx = null;
           }
         }
 
@@ -4964,402 +5703,164 @@
           for (const [dr, dc] of piece.cells) {
             const r = startR + dr;
             const c = startC + dc;
-            if (r < 0 || r >= GRID_SIZE || c < 0 || c >= GRID_SIZE) {
-              return false;
-            }
-            if (grid[r][c] !== null) {
-              return false;
-            }
+            if (r < 0 || r >= GRID_SIZE || c < 0 || c >= GRID_SIZE) return false;
+            if (board[r][c] !== null) return false;
           }
           return true;
         }
 
-        function hasAnyValidMove() {
-          for (let idx = 0; idx < tray.length; idx++) {
-            const piece = tray[idx];
-            if (!piece) continue;
+        function hasAnyMoveLeft() {
+          for (let t = 0; t < tray.length; t++) {
+            const p = tray[t];
+            if (!p) continue;
             for (let r = 0; r < GRID_SIZE; r++) {
               for (let c = 0; c < GRID_SIZE; c++) {
-                if (canPlaceAt(piece, r, c)) {
-                  return true;
-                }
+                if (canPlaceAt(p, r, c)) return true;
               }
             }
           }
           return false;
         }
 
-        function clearFullLines() {
+        function clearCompletedLines() {
           const fullRows = [];
           const fullCols = [];
 
           for (let r = 0; r < GRID_SIZE; r++) {
-            if (grid[r].every((cell) => cell !== null)) {
+            if (board[r].every((cell) => cell !== null)) {
               fullRows.push(r);
             }
           }
 
           for (let c = 0; c < GRID_SIZE; c++) {
-            let allFilled = true;
+            let colFull = true;
             for (let r = 0; r < GRID_SIZE; r++) {
-              if (grid[r][c] === null) {
-                allFilled = false;
+              if (board[r][c] === null) {
+                colFull = false;
                 break;
               }
             }
-            if (allFilled) {
-              fullCols.push(c);
-            }
+            if (colFull) fullCols.push(c);
           }
+
+          if (fullRows.length === 0 && fullCols.length === 0) return 0;
 
           const toClear = new Set();
           for (const r of fullRows) {
-            for (let c = 0; c < GRID_SIZE; c++) {
-              toClear.add(`${r},${c}`);
-            }
+            for (let c = 0; c < GRID_SIZE; c++) toClear.add(`${r},${c}`);
           }
           for (const c of fullCols) {
-            for (let r = 0; r < GRID_SIZE; r++) {
-              toClear.add(`${r},${c}`);
-            }
+            for (let r = 0; r < GRID_SIZE; r++) toClear.add(`${r},${c}`);
           }
 
           toClear.forEach((key) => {
             const [rStr, cStr] = key.split(",");
-            grid[parseInt(rStr, 10)][parseInt(cStr, 10)] = null;
+            board[parseInt(rStr, 10)][parseInt(cStr, 10)] = null;
           });
 
-          const linesCleared = fullRows.length + fullCols.length;
-          return linesCleared;
+          const linesCount = fullRows.length + fullCols.length;
+          return linesCount * 150 + (linesCount > 1 ? (linesCount - 1) * 100 : 0);
         }
 
-        function placeSelectedPieceAt(startR, startC) {
-          const piece = tray[selectedPieceIdx];
+        function resetBoard() {
+          board = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+          score = 0;
+          tray = [randomPiece(), randomPiece(), randomPiece()];
+          selectedTrayIdx = null;
+          hoverCell = null;
+          statusMsg = "Nuova griglia 8x8! Raggiungi 1.200 punti per sbloccare la parola.";
+          render();
+        }
+
+        function placeSelectedPiece(r, c) {
+          if (selectedTrayIdx === null) {
+            statusMsg = "Prima seleziona un blocco in basso.";
+            render();
+            return;
+          }
+          const piece = tray[selectedTrayIdx];
           if (!piece) return;
 
-          if (!canPlaceAt(piece, startR, startC)) {
-            infoText = "Non puoi posizionare qui questo blocco.";
-            renderGame();
+          if (!canPlaceAt(piece, r, c)) {
+            statusMsg = "Non puoi piazzare quel blocco qui.";
+            render();
             return;
           }
 
           for (const [dr, dc] of piece.cells) {
-            grid[startR + dr][startC + dc] = piece.color;
+            board[r + dr][c + dc] = piece.cls;
           }
 
-          score += piece.cells.length * 10;
-          tray.splice(selectedPieceIdx, 1);
+          const placePts = piece.cells.length * 15;
+          const linePts = clearCompletedLines();
+          score += placePts + linePts;
 
-          const linesCleared = clearFullLines();
-          if (linesCleared > 0) {
-            const lineBonus = linesCleared * 150 * linesCleared;
-            score += lineBonus;
-            infoText = `Pulite ${linesCleared} ${linesCleared === 1 ? "riga/colonna" : "righe/colonne"}! +${lineBonus} punti.`;
-          } else {
-            infoText = `Blocco piazzato! Punteggio: ${score} / ${TARGET_SCORE}.`;
-          }
+          tray[selectedTrayIdx] = null;
+          selectedTrayIdx = null;
+          hoverCell = null;
+          refillTrayIfEmpty();
 
-          if (score >= TARGET_SCORE) {
+          if (score >= GOAL_SCORE) {
             markDayWon(dayNum);
             return;
           }
 
-          refillTrayIfNeeded();
-
-          if (!hasAnyValidMove()) {
-            infoText = `Nessuna mossa disponibile con ${score} punti. Premi Ricomincia!`;
+          if (!hasAnyMoveLeft()) {
+            statusMsg = `Nessuna mossa possibile con ${score} punti! Griglia azzerata, riprova.`;
+            board = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+            score = 0;
+            tray = [randomPiece(), randomPiece(), randomPiece()];
+            selectedTrayIdx = null;
+            render();
+            return;
           }
 
-          renderGame();
+          statusMsg = linePts > 0
+            ? `Linee completate! +${placePts + linePts} punti.`
+            : `+${placePts} punti! Continua così.`;
+          render();
         }
 
-        function removeDragGhost() {
-          if (dragGhostEl && dragGhostEl.parentNode) {
-            dragGhostEl.parentNode.removeChild(dragGhostEl);
+        function renderPiecePreview(piece) {
+          if (!piece) {
+            return `<div class="text-xs text-zinc-400 italic">Usato</div>`;
           }
-          dragGhostEl = null;
-        }
-
-        function createDragGhost(piece, clientX, clientY) {
-          removeDragGhost();
-          if (!piece) return;
-
           let maxR = 0;
           let maxC = 0;
-          for (const [dr, dc] of piece.cells) {
-            if (dr > maxR) maxR = dr;
-            if (dc > maxC) maxC = dc;
+          for (const [r, c] of piece.cells) {
+            if (r > maxR) maxR = r;
+            if (c > maxC) maxC = c;
           }
-          const colsCount = maxC + 1;
-          const activeSet = new Set(piece.cells.map(([dr, dc]) => `${dr},${dc}`));
+          const rows = maxR + 1;
+          const cols = maxC + 1;
+          const cellSet = new Set(piece.cells.map(([r, c]) => `${r},${c}`));
 
-          const ghost = document.createElement("div");
-          ghost.className = "fixed pointer-events-none z-[80] -translate-x-1/2 -translate-y-full pb-3";
-          ghost.style.left = `${clientX}px`;
-          ghost.style.top = `${clientY}px`;
-
-          const inner = document.createElement("div");
-          inner.className = "grid gap-1 p-2 rounded-xl bg-white/95 border-2 border-zinc-900 shadow-2xl";
-          inner.style.gridTemplateColumns = `repeat(${colsCount}, minmax(0, 1fr))`;
-
-          for (let r = 0; r <= maxR; r++) {
-            for (let c = 0; c <= maxC; c++) {
-              const cell = document.createElement("div");
-              if (activeSet.has(`${r},${c}`)) {
-                cell.className = `w-5 h-5 sm:w-6 sm:h-6 rounded bb-block-filled ${piece.color}`;
+          let html = `<div class="grid gap-0.5" style="grid-template-columns: repeat(${cols}, 14px); grid-template-rows: repeat(${rows}, 14px);">`;
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              if (cellSet.has(`${r},${c}`)) {
+                html += `<div class="w-[14px] h-[14px] rounded-[3px] border ${piece.cls} bb-block-filled"></div>`;
               } else {
-                cell.className = "w-5 h-5 sm:w-6 sm:h-6";
+                html += `<div class="w-[14px] h-[14px]"></div>`;
               }
-              inner.appendChild(cell);
             }
           }
-
-          ghost.appendChild(inner);
-          document.body.appendChild(ghost);
-          dragGhostEl = ghost;
+          html += `</div>`;
+          return html;
         }
 
-        function updateDragGhostPosition(clientX, clientY) {
-          if (!dragGhostEl) return;
-          dragGhostEl.style.left = `${clientX}px`;
-          dragGhostEl.style.top = `${clientY}px`;
-        }
+        function render() {
+          const pct = Math.max(0, Math.min(100, Math.round((score / GOAL_SCORE) * 100)));
+          const activePiece = selectedTrayIdx !== null ? tray[selectedTrayIdx] : null;
+          const previewMap = new Map();
 
-        function getBoardCellFromPoint(clientX, clientY) {
-          if (!boundContainer) return null;
-          const el = document.elementFromPoint(clientX, clientY);
-          const cellBtn = el ? el.closest(".bb-cell") : null;
-          if (!cellBtn || !boundContainer.contains(cellBtn)) return null;
-          const r = parseInt(cellBtn.getAttribute("data-r"), 10);
-          const c = parseInt(cellBtn.getAttribute("data-c"), 10);
-          if (Number.isNaN(r) || Number.isNaN(c)) return null;
-          return { r, c };
-        }
-
-        function updatePreviewClasses() {
-          if (!boundContainer) return;
-          const cells = boundContainer.querySelectorAll(".bb-cell");
-          const activePieceIdx = draggingPieceIdx !== null ? draggingPieceIdx : selectedPieceIdx;
-          const activePiece = tray[activePieceIdx];
-
-          let previewSet = new Set();
-          let validPreview = false;
-
-          if (hoverCell && activePiece) {
-            validPreview = canPlaceAt(activePiece, hoverCell.r, hoverCell.c);
+          if (activePiece && hoverCell) {
+            const valid = canPlaceAt(activePiece, hoverCell.r, hoverCell.c);
             for (const [dr, dc] of activePiece.cells) {
               const pr = hoverCell.r + dr;
               const pc = hoverCell.c + dc;
               if (pr >= 0 && pr < GRID_SIZE && pc >= 0 && pc < GRID_SIZE) {
-                previewSet.add(`${pr},${pc}`);
-              }
-            }
-          }
-
-          cells.forEach((cell) => {
-            const r = parseInt(cell.getAttribute("data-r"), 10);
-            const c = parseInt(cell.getAttribute("data-c"), 10);
-            cell.classList.remove("bb-preview-ok", "bb-preview-bad");
-
-            if (previewSet.has(`${r},${c}`)) {
-              cell.classList.add(validPreview ? "bb-preview-ok" : "bb-preview-bad");
-            }
-
-            const filled = grid[r][c];
-            ALL_BLOCK_COLOR_CLASSES.forEach((cls) => cell.classList.remove(cls));
-            cell.classList.remove("bb-block-filled", "bb-cell-empty");
-            if (filled) {
-              cell.classList.add("bb-block-filled");
-              filled.split(" ").forEach((cls) => {
-                if (cls) cell.classList.add(cls);
-              });
-            } else {
-              cell.classList.add("bb-cell-empty");
-            }
-          });
-        }
-
-        function detachContainerListeners() {
-          if (boundContainer) {
-            if (onContainerClick) boundContainer.removeEventListener("click", onContainerClick);
-            if (onContainerMouseOver) boundContainer.removeEventListener("mouseover", onContainerMouseOver);
-            if (onContainerMouseLeave) boundContainer.removeEventListener("mouseleave", onContainerMouseLeave);
-            if (onContainerPointerDown) boundContainer.removeEventListener("pointerdown", onContainerPointerDown);
-          }
-          if (onWindowPointerMove) window.removeEventListener("pointermove", onWindowPointerMove);
-          if (onWindowPointerUp) window.removeEventListener("pointerup", onWindowPointerUp);
-          boundContainer = null;
-          onContainerClick = null;
-          onContainerMouseOver = null;
-          onContainerMouseLeave = null;
-          onContainerPointerDown = null;
-          onWindowPointerMove = null;
-          onWindowPointerUp = null;
-        }
-
-        function attachContainerListeners() {
-          detachContainerListeners();
-          boundContainer = container;
-
-          onContainerPointerDown = (e) => {
-            const pieceBtn = e.target.closest(".bj-piece-btn");
-            if (!pieceBtn || !boundContainer.contains(pieceBtn)) return;
-            const idx = parseInt(pieceBtn.getAttribute("data-piece-idx"), 10);
-            if (Number.isNaN(idx) || !tray[idx]) return;
-
-            selectedPieceIdx = idx;
-            draggingPieceIdx = idx;
-            dragPointerMoved = false;
-            createDragGhost(tray[idx], e.clientX, e.clientY);
-            const cell = getBoardCellFromPoint(e.clientX, e.clientY);
-            hoverCell = cell;
-            updatePreviewClasses();
-          };
-
-          onWindowPointerMove = (e) => {
-            if (draggingPieceIdx === null) return;
-            dragPointerMoved = true;
-            updateDragGhostPosition(e.clientX, e.clientY);
-            const cell = getBoardCellFromPoint(e.clientX, e.clientY);
-            const changed =
-              (!hoverCell && cell) ||
-              (hoverCell && !cell) ||
-              (hoverCell && cell && (hoverCell.r !== cell.r || hoverCell.c !== cell.c));
-            if (changed) {
-              hoverCell = cell;
-              updatePreviewClasses();
-            }
-          };
-
-          onWindowPointerUp = (e) => {
-            if (draggingPieceIdx === null) return;
-            const droppedIdx = draggingPieceIdx;
-            const moved = dragPointerMoved;
-            draggingPieceIdx = null;
-            dragPointerMoved = false;
-            removeDragGhost();
-
-            if (moved) {
-              suppressNextClick = true;
-              selectedPieceIdx = droppedIdx;
-              const dropCell = getBoardCellFromPoint(e.clientX, e.clientY);
-              if (dropCell) {
-                hoverCell = dropCell;
-                placeSelectedPieceAt(dropCell.r, dropCell.c);
-              } else {
-                hoverCell = null;
-                renderGame();
-              }
-            }
-          };
-
-          onContainerClick = (e) => {
-            if (suppressNextClick) {
-              suppressNextClick = false;
-              return;
-            }
-            const resetBtn = e.target.closest("#bb-reset");
-            if (resetBtn) {
-              grid = createEmptyGrid();
-              tray = [];
-              score = 0;
-              hoverCell = null;
-              draggingPieceIdx = null;
-              removeDragGhost();
-              infoText = "Nuova partita iniziata! Arriva a 4000 punti.";
-              refillTrayIfNeeded();
-              renderGame();
-              return;
-            }
-
-            const pieceBtn = e.target.closest(".bj-piece-btn");
-            if (pieceBtn) {
-              const idx = parseInt(pieceBtn.getAttribute("data-piece-idx"), 10);
-              if (!Number.isNaN(idx)) {
-                selectedPieceIdx = idx;
-                renderGame();
-              }
-              return;
-            }
-
-            const cellBtn = e.target.closest(".bb-cell");
-            if (cellBtn) {
-              const r = parseInt(cellBtn.getAttribute("data-r"), 10);
-              const c = parseInt(cellBtn.getAttribute("data-c"), 10);
-              if (!Number.isNaN(r) && !Number.isNaN(c)) {
-                placeSelectedPieceAt(r, c);
-              }
-            }
-          };
-
-          onContainerMouseOver = (e) => {
-            const cellBtn = e.target.closest(".bb-cell");
-            if (!cellBtn) return;
-            const r = parseInt(cellBtn.getAttribute("data-r"), 10);
-            const c = parseInt(cellBtn.getAttribute("data-c"), 10);
-            if (!Number.isNaN(r) && !Number.isNaN(c)) {
-              hoverCell = { r, c };
-              updatePreviewClasses();
-            }
-          };
-
-          onContainerMouseLeave = () => {
-            if (hoverCell !== null) {
-              hoverCell = null;
-              updatePreviewClasses();
-            }
-          };
-
-          boundContainer.addEventListener("pointerdown", onContainerPointerDown);
-          window.addEventListener("pointermove", onWindowPointerMove);
-          window.addEventListener("pointerup", onWindowPointerUp);
-          boundContainer.addEventListener("click", onContainerClick);
-          boundContainer.addEventListener("mouseover", onContainerMouseOver);
-          boundContainer.addEventListener("mouseleave", onContainerMouseLeave);
-        }
-
-        function renderPieceMiniHtml(piece) {
-          let maxR = 0;
-          let maxC = 0;
-          for (const [dr, dc] of piece.cells) {
-            if (dr > maxR) maxR = dr;
-            if (dc > maxC) maxC = dc;
-          }
-          const rowsCount = maxR + 1;
-          const colsCount = maxC + 1;
-          const activeSet = new Set(piece.cells.map(([dr, dc]) => `${dr},${dc}`));
-
-          let inner = "";
-          for (let r = 0; r < rowsCount; r++) {
-            for (let c = 0; c < colsCount; c++) {
-              if (activeSet.has(`${r},${c}`)) {
-                inner += `<div class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded bb-block-filled ${piece.color}"></div>`;
-              } else {
-                inner += `<div class="w-3.5 h-3.5 sm:w-4 sm:h-4"></div>`;
-              }
-            }
-          }
-
-          return `
-            <div class="grid gap-0.5" style="grid-template-columns: repeat(${colsCount}, minmax(0, 1fr));">
-              ${inner}
-            </div>
-          `;
-        }
-
-        function renderGame() {
-          const pct = Math.min(100, Math.max(0, Math.round((score / TARGET_SCORE) * 100)));
-          const activePiece = tray[selectedPieceIdx];
-
-          let previewSet = new Set();
-          let validPreview = false;
-          if (hoverCell && activePiece) {
-            validPreview = canPlaceAt(activePiece, hoverCell.r, hoverCell.c);
-            for (const [dr, dc] of activePiece.cells) {
-              const pr = hoverCell.r + dr;
-              const pc = hoverCell.c + dc;
-              if (pr >= 0 && pr < GRID_SIZE && pc >= 0 && pc < GRID_SIZE) {
-                previewSet.add(`${pr},${pc}`);
+                previewMap.set(`${pr},${pc}`, valid ? "bb-preview-ok" : "bb-preview-bad");
               }
             }
           }
@@ -5367,138 +5868,165 @@
           let gridHtml = "";
           for (let r = 0; r < GRID_SIZE; r++) {
             for (let c = 0; c < GRID_SIZE; c++) {
-              const filled = grid[r][c];
-              let extraCls = filled ? `bb-block-filled ${filled}` : "bb-cell-empty";
-              if (previewSet.has(`${r},${c}`)) {
-                extraCls += validPreview ? " bb-preview-ok" : " bb-preview-bad";
+              const filledCls = board[r][c];
+              const prevCls = previewMap.get(`${r},${c}`) || "";
+              if (filledCls) {
+                gridHtml += `
+                  <button
+                    type="button"
+                    data-r="${r}"
+                    data-c="${c}"
+                    class="bb-cell bb-block-filled aspect-square w-full rounded-[5px] border ${filledCls} ${prevCls} transition-colors"
+                  ></button>
+                `;
+              } else {
+                gridHtml += `
+                  <button
+                    type="button"
+                    data-r="${r}"
+                    data-c="${c}"
+                    class="bb-cell bb-cell-empty aspect-square w-full rounded-[5px] ${prevCls} transition-colors"
+                  ></button>
+                `;
               }
-              gridHtml += `
-                <button
-                  type="button"
-                  data-r="${r}"
-                  data-c="${c}"
-                  aria-label="Riga ${r + 1} Colonna ${c + 1}"
-                  class="bb-cell aspect-square w-full rounded-md transition-all duration-100 ${extraCls}"
-                ></button>
-              `;
             }
           }
 
           const trayHtml = tray.map((piece, idx) => {
-            const isSel = idx === selectedPieceIdx;
+            const isSelected = selectedTrayIdx === idx && piece !== null;
             return `
               <button
                 type="button"
-                data-piece-idx="${idx}"
-                class="bj-piece-btn flex-1 min-h-[76px] rounded-xl border-2 touch-none select-none cursor-grab active:cursor-grabbing ${isSel ? "border-amber-600 bg-amber-100 -translate-y-0.5 shadow-md" : "border-zinc-900 bg-white hover:bg-amber-50/70 shadow-sm"} p-2 flex flex-col items-center justify-center transition-all"
+                data-tray-idx="${idx}"
+                ${piece ? "" : "disabled"}
+                class="bb-tray-btn flex-1 min-h-[76px] rounded-xl border-2 ${isSelected ? "border-amber-500 bg-amber-100 -translate-y-0.5 shadow-md" : "border-zinc-900 bg-white hover:bg-amber-50"} p-2 flex flex-col items-center justify-center gap-1 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                ${renderPieceMiniHtml(piece)}
+                ${renderPiecePreview(piece)}
               </button>
             `;
           }).join("");
 
           container.innerHTML = `
             <div class="w-full max-w-md flex flex-col gap-3">
-              <div class="border-2 border-zinc-900 rounded-xl bg-amber-50 p-3 shadow-sm">
+              <div class="border-2 border-zinc-900 rounded-lg bg-amber-50 p-2.5">
                 <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-zinc-900 mb-1.5">
-                  <span>Punteggio: <span class="text-emerald-800">${score}</span></span>
-                  <span>Obiettivo: <span class="text-zinc-900">${TARGET_SCORE}</span></span>
+                  <span>Punti: <span class="text-emerald-800">${score}</span> / ${GOAL_SCORE}</span>
+                  <span>Obiettivo: ${pct}%</span>
                 </div>
-                <div class="w-full h-3.5 bg-white border-2 border-zinc-900 rounded-full overflow-hidden">
-                  <div class="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-500 transition-all duration-200" style="width: ${pct}%"></div>
+                <div class="w-full h-3 bg-white border border-zinc-900 rounded-full overflow-hidden">
+                  <div class="h-full bg-emerald-600 transition-all duration-200" style="width: ${pct}%"></div>
                 </div>
               </div>
 
-              <div class="bb-board-shell aspect-square w-full max-w-[340px] sm:max-w-[360px] mx-auto rounded-2xl p-2.5 grid grid-cols-8 grid-rows-8 gap-1">
+              <div class="bb-board-shell grid grid-cols-8 gap-1 sm:gap-1.5 p-2.5 rounded-xl w-full aspect-square">
                 ${gridHtml}
               </div>
 
-              <div class="border-2 border-zinc-900 rounded-lg bg-white px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-zinc-800">
-                ${infoText}
+              <div class="border-2 border-zinc-900 rounded-lg bg-amber-50/70 px-3 py-1.5 text-center text-xs sm:text-sm font-bold text-zinc-900">
+                ${statusMsg}
               </div>
 
-              <div class="border-2 border-zinc-900 rounded-xl bg-amber-50/80 p-2.5 shadow-sm">
-                <div class="flex items-center justify-between gap-2">
-                  ${trayHtml}
-                </div>
+              <div class="flex items-stretch justify-between gap-2">
+                ${trayHtml}
               </div>
 
               <div class="flex items-center justify-center">
-                <button type="button" id="bb-reset" class="sketch-btn px-4 py-1.5 text-xs sm:text-sm font-bold">
-                  Ricomincia
+                <button type="button" id="bb-reset-btn" class="sketch-btn px-4 py-1.5 text-xs sm:text-sm font-bold">
+                  Azzera Griglia
                 </button>
               </div>
             </div>
           `;
 
-          updatePreviewClasses();
+          container.querySelectorAll(".bb-tray-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const idx = parseInt(btn.getAttribute("data-tray-idx"), 10);
+              if (!tray[idx]) return;
+              selectedTrayIdx = selectedTrayIdx === idx ? null : idx;
+              statusMsg = selectedTrayIdx !== null
+                ? `Blocco "${tray[idx].name}" selezionato: clicca una casella sulla griglia.`
+                : "Selezione annullata.";
+              render();
+            });
+          });
+
+          container.querySelectorAll(".bb-cell").forEach((cell) => {
+            const r = parseInt(cell.getAttribute("data-r"), 10);
+            const c = parseInt(cell.getAttribute("data-c"), 10);
+
+            cell.addEventListener("mouseenter", () => {
+              if (selectedTrayIdx !== null) {
+                hoverCell = { r, c };
+                render();
+              }
+            });
+
+            cell.addEventListener("click", () => {
+              placeSelectedPiece(r, c);
+            });
+          });
+
+          const resetBtn = container.querySelector("#bb-reset-btn");
+          if (resetBtn) {
+            resetBtn.addEventListener("click", resetBoard);
+          }
         }
 
-        refillTrayIfNeeded();
-        renderGame();
-        attachContainerListeners();
-
-        state.cleanupFn = () => {
-          draggingPieceIdx = null;
-          dragPointerMoved = false;
-          removeDragGhost();
-          detachContainerListeners();
-          grid = [];
-          tray = [];
-        };
+        tray = [randomPiece(), randomPiece(), randomPiece()];
+        render();
       }
 
-      // Gioco segnaposto per i giorni dal 9 al 24
+      // Minigioco per i giorni dal 10 al 24
       function startPlaceholderGame(container, dayNum, cfg) {
-        container.innerHTML = `
-          <div class="w-full max-w-md text-center flex flex-col items-center gap-4 py-3">
-            <div class="text-3xl">🕯️✨🕯️</div>
-            <div class="handwritten-title text-2xl font-bold text-zinc-900">
-              ${cfg.title}
+        let clicks = 0;
+        const target = 5;
+
+        function render() {
+          container.innerHTML = `
+            <div class="w-full max-w-md text-center flex flex-col items-center gap-4 py-3">
+              <div class="text-sm text-zinc-700">
+                Giorno <strong>${dayNum} Dicembre</strong> — ${cfg.title}
+              </div>
+              <div class="text-base font-bold text-zinc-900">
+                Premi la stella ${target} volte per completare la sfida (${clicks}/${target})
+              </div>
+              <button type="button" id="ph-star-btn" class="sketch-btn sketch-btn-gold px-6 py-3 text-xl font-bold">
+                ⭐ Stella (${clicks}/${target})
+              </button>
             </div>
-            <p class="text-sm sm:text-base text-zinc-700">
-              Sfida del ${dayNum} Dicembre pronta per essere completata.
-            </p>
-            <button type="button" id="placeholder-win-btn" class="sketch-btn sketch-btn-gold px-5 py-2 text-base font-bold">
-              Completa sfida del ${dayNum} Dicembre
-            </button>
-          </div>
-        `;
+          `;
 
-        const btn = container.querySelector("#placeholder-win-btn");
-        const onWinClick = () => markDayWon(dayNum);
-        btn.addEventListener("click", onWinClick);
+          const btn = container.querySelector("#ph-star-btn");
+          btn.addEventListener("click", () => {
+            clicks += 1;
+            if (clicks >= target) {
+              markDayWon(dayNum);
+            } else {
+              render();
+            }
+          });
+        }
 
-        state.cleanupFn = () => {
-          btn.removeEventListener("click", onWinClick);
-        };
+        render();
       }
 
-      function bindEvents() {
-        document.getElementById("modal-close-btn").addEventListener("click", closeModal);
+      document.getElementById("modal-close-btn").addEventListener("click", closeModal);
+      document.getElementById("modal-backdrop").addEventListener("click", (e) => {
+        if (e.target.id === "modal-backdrop") {
+          closeModal();
+        }
+      });
 
-        document.getElementById("modal-backdrop").addEventListener("click", (e) => {
-          if (e.target.id === "modal-backdrop") {
-            closeModal();
-          }
-        });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeModal();
+        }
+      });
 
-        document.addEventListener("keydown", (e) => {
-          if (e.key === "Escape") {
-            closeModal();
-          }
-        });
-      }
-
-      function init() {
-        loadWonDays();
-        bindEvents();
-        renderCalendar();
-        updateClockReadout();
-        setInterval(tick, 1000);
-      }
-
-      init();
+      loadWonDays();
+      renderCalendar();
+      updateClockReadout();
+      setInterval(tick, 1000);
     })();
   </script>
 </body>
