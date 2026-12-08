@@ -319,6 +319,62 @@
       animation: ccPulseRing 0.55s ease-out forwards;
       pointer-events: none;
     }
+    .oca-notebook-bg {
+      background-color: #fffdf8;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+      background-size: 16px 16px;
+      border: 2.5px solid #18181b;
+    }
+
+    .oca-cell {
+      border: 2px solid #18181b;
+      border-radius: 4px;
+      background-color: rgba(255, 255, 255, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.14s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .oca-cell-x {
+      background-color: #fef2f2;
+    }
+
+    .oca-cell-num {
+      background-color: #fffbeb;
+    }
+
+    .oca-cell-start {
+      background-color: #dcfce7;
+      border-color: #14532d;
+    }
+
+    .oca-cell-goal {
+      background-color: #fef3c7;
+      border-color: #78350f;
+    }
+
+    .oca-cell-active {
+      box-shadow: 0 0 0 2.5px #2563eb, 0 4px 10px rgba(37, 99, 235, 0.32);
+      transform: scale(1.04);
+      z-index: 4;
+    }
+
+    @keyframes ocaDiceShake {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-14deg) scale(1.12); }
+      50% { transform: rotate(14deg) scale(1.12); }
+      75% { transform: rotate(-9deg) scale(1.06); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    .oca-dice-rolling {
+      animation: ocaDiceShake 0.45s ease-in-out infinite;
+    }
   </style>
 </head>
 <body class="flex flex-col items-center justify-between py-6 px-3 sm:py-9 sm:px-6">
@@ -749,7 +805,390 @@
           return;
         }
 
+        if (dayNum === 10) {
+          startGiroDellOcaQuizGame(body, dayNum);
+          return;
+        }
+
         startPlaceholderGame(body, dayNum, cfg);
+      }
+
+      // Gioco del 10 Dicembre: Giro dell'Oca con caselle numerate e domande a risposta multipla -> parola "JUMANJI"
+      function startGiroDellOcaQuizGame(container, dayNum) {
+        // Percorso sulla board: più caselle con numeri e meno 'X'
+        const TRACK = [
+          { r: 5, c: 0, kind: "start", label: "START" },
+          { r: 4, c: 0, kind: "num",   label: "10" },
+          { r: 3, c: 0, kind: "num",   label: "3" },
+          { r: 2, c: 0, kind: "num",   label: "5" },
+          { r: 1, c: 0, kind: "x",     label: "X" },
+          { r: 1, c: 1, kind: "num",   label: "11" },
+          { r: 1, c: 2, kind: "num",   label: "2" },
+          { r: 1, c: 3, kind: "num",   label: "12" },
+          { r: 1, c: 4, kind: "num",   label: "7" },
+          { r: 2, c: 4, kind: "x",     label: "X" },
+          { r: 3, c: 4, kind: "num",   label: "4" },
+          { r: 4, c: 4, kind: "num",   label: "9" },
+          { r: 5, c: 4, kind: "num",   label: "13" },
+          { r: 5, c: 3, kind: "num",   label: "1" },
+          { r: 5, c: 2, kind: "num",   label: "6" },
+          { r: 4, c: 2, kind: "num",   label: "14" },
+          { r: 3, c: 2, kind: "goal",  label: "8" }
+        ];
+
+        const QUESTIONS_BANK = [
+          { q: "In quale città nacque Gesù secondo i Vangeli?", options: ["Nazareth", "Betlemme", "Gerico", "Cafarnao"], correct: 1 },
+          { q: "Quante sono le domeniche tradizionali del Tempo di Avvento?", options: ["Quattro", "Dodici", "Tre", "Sette"], correct: 0 },
+          { q: "Quale astro guidò i Re Magi verso il luogo della nascita di Gesù?", options: ["Una cometa/stella", "La luna piena", "Un arcobaleno", "L'aurora boreale"], correct: 0 },
+          { q: "Quale angelo annunciò a Maria che avrebbe partorito Gesù?", options: ["Michele", "Raffaele", "Gabriele", "Uriel"], correct: 2 },
+          { q: "Dove venne adagiato Gesù bambino subito dopo la nascita?", options: ["Su un trono", "In una mangiatoia", "Su un tappeto", "In una barca"], correct: 1 },
+          { q: "Chi furono i primi ad andare a visitare Gesù bambino nella grotta?", options: ["I re d'Egitto", "I pastori", "I soldati del tempio", "I mercanti"], correct: 1 },
+          { q: "Quale dono NON fa parte dei tre doni tradizionali dei Magi?", options: ["Oro", "Incenso", "Mirra", "Argento"], correct: 3 },
+          { q: "In quale città crebbe Gesù con Maria e Giuseppe?", options: ["Betlemme", "Nazareth", "Gerusalemme", "Roma"], correct: 1 },
+          { q: "Cosa significa la parola latina 'Adventus'?", options: ["Festa d'inverno", "Venuta / Arrivo", "Grande banchetto", "Canto di gioia"], correct: 1 },
+          { q: "Quale profeta nell'Antico Testamento annunciò la nascita di un Emmanuele?", options: ["Mosè", "Elia", "Isaia", "Giona"], correct: 2 },
+          { q: "Quale nome significa 'Dio con noi'?", options: ["Emmanuele", "Giosuè", "Salomone", "Davide"], correct: 0 },
+          { q: "Come si chiamava il cugino di Gesù che preparò la via?", options: ["Giovanni Battista", "Pietro", "Andrea", "Tommaso"], correct: 0 },
+          { q: "Chi era il promesso sposo di Maria?", options: ["Giuseppe", "Zaccaria", "Simeone", "Barnaba"], correct: 0 },
+          { q: "Quale imperatore ordinò il censimento in cui Maria e Giuseppe andarono a Betlemme?", options: ["Cesare Augusto", "Nerone", "Tiberio", "Traiano"], correct: 0 },
+          { q: "Quale profeta indicò Betlemme come luogo di nascita del pastore d'Israele?", options: ["Michea", "Amos", "Osea", "Gioele"], correct: 0 },
+          { q: "Quale colore liturgico accompagna spesso l'Avvento?", options: ["Viola", "Verde scuro", "Azzurro cielo", "Nero"], correct: 0 },
+          { q: "Quale domenica dell'Avvento ha spesso il colore rosa/gioia?", options: ["Terza domenica (Gaudete)", "Prima domenica", "Quarta domenica", "Nessuna"], correct: 0 },
+          { q: "Cosa simboleggia la luce accesa durante l'Avvento?", options: ["Cristo luce del mondo", "Il solo inverno", "La fine dell'anno", "Il vento del nord"], correct: 0 },
+          { q: "Quale parola pronunciò l'angelo a Maria all'Annunciazione?", options: ["Rallegrati, piena di grazia", "Affrettati a partire", "Non guardare indietro", "Taci per un anno"], correct: 0 },
+          { q: "Chi accolse Gesù bambino nel tempio chiamandolo 'luce per rivelarti alle genti'?", options: ["Simeone", "Pilato", "Erode", "Caifa"], correct: 0 },
+          { q: "Quale profetessa anziana era nel tempio insieme a Simeone?", options: ["Anna", "Rachele", "Debora", "Giuditta"], correct: 0 },
+          { q: "In quale Vangelo compare il racconto dei Re Magi?", options: ["Matteo", "Marco", "Giovanni", "Atti"], correct: 0 },
+          { q: "In quale Vangelo compare l'annuncio ai pastori nei campi?", options: ["Luca", "Matteo", "Marco", "Apocalisse"], correct: 0 },
+          { q: "Con quali parole inizia il prologo del Vangelo di Giovanni?", options: ["In principio era il Verbo", "Questa è la genealogia", "Ecco il mio messaggero", "Nacque in un giorno d'inverno"], correct: 0 },
+          { q: "Dove si rifugiarono Maria, Giuseppe e Gesù per sfuggire a Erode?", options: ["In Egitto", "A Ninive", "A Babilonia", "A Corinto"], correct: 0 },
+          { q: "Quale mestiere svolgeva Giuseppe secondo i Vangeli?", options: ["Falegname", "Pescatore", "Pastore", "Scriba"], correct: 0 },
+          { q: "Quale canto angelico risuonò nella notte di Natale secondo Luca?", options: ["Gloria a Dio nel più alto dei cieli", "Santo, Santo, Santo", "Alleluia, è risorto", "Osanna al Figlio di Davide"], correct: 0 },
+          { q: "Cosa rispose Maria all'angelo dopo l'annuncio?", options: ["Avvenga di me quello che hai detto", "Non posso accettare", "Chiederò al re", "Aspetterò un anno"], correct: 0 },
+          { q: "Quale parente andò a visitare Maria subito dopo l'annuncio?", options: ["Elisabetta", "Marta", "Maddalena", "Priscilla"], correct: 0 },
+          { q: "Quale dono dei Magi richiama simbolicamente la regalità di Cristo?", options: ["L'oro", "La mirra", "L'incenso", "Il sale"], correct: 0 },
+          { q: "Quale dono dei Magi richiama simbolicamente la preghiera e la divinità?", options: ["L'incenso", "L'oro", "La mirra", "L'olio"], correct: 0 },
+          { q: "Quale dono dei Magi richiama la mortalità e la sepoltura?", options: ["La mirra", "L'oro", "L'incenso", "Il pane"], correct: 0 },
+          { q: "Perché i Magi non tornarono da Erode dopo aver trovato Gesù?", options: ["Avvertiti in sogno", "Per ordine delle guardie", "Perché la strada era chiusa", "Per errore di rotta"], correct: 0 },
+          { q: "In che lingua fu scritto originariamente il Vangelo di Luca?", options: ["Greco", "Latino", "Aramaico antico", "Egizio"], correct: 0 },
+          { q: "Quale fiume è legato alla predicazione di Giovanni Battista?", options: ["Giordano", "Nilo", "Eufrate", "Tigri"], correct: 0 },
+          { q: "Quale invito centrale caratterizza l'Avvento?", options: ["Vegliate e preparate la via", "Chiudete le porte", "Accumulate ricchezze", "Dimenticate il passato"], correct: 0 },
+          { q: "Chi era il padre di Giovanni Battista?", options: ["Zaccaria", "Giuseppe", "Anna", "Giacomo"], correct: 0 },
+          { q: "Quale regione comprende la città di Betlemme?", options: ["Giudea", "Galilea", "Samaria", "Decapoli"], correct: 0 },
+          { q: "Quale regione comprende la città di Nazareth?", options: ["Galilea", "Giudea", "Idumea", "Fenicia"], correct: 0 },
+          { q: "Cosa significa il nome 'Gesù' (Yeshua)?", options: ["Il Signore salva", "Re dei re", "Stella del mattino", "Pace sulla terra"], correct: 0 },
+          { q: "Quale segno dette l'angelo ai pastori per riconoscere il bambino?", options: ["Avvolto in fasce in una mangiatoia", "Su un cavallo bianco", "In un palazzo d'oro", "Con una corona d'alloro"], correct: 0 },
+          { q: "Quale attributo è dato a Gesù nel Vangelo di Giovanni?", options: ["Luce del mondo", "Giudice severo", "Re d'Egitto", "Profeta del deserto"], correct: 0 },
+          { q: "Quale tempo liturgico segue immediatamente il Natale?", options: ["Tempo di Natale", "Quaresima", "Tempo Pasquale", "Pentecoste"], correct: 0 },
+          { q: "Quale frase ripetono spesso i vangeli della natività?", options: ["Non temere", "Non tornare più", "Vendi tutto oggi", "Resta in silenzio"], correct: 0 },
+          { q: "Quale animale non compare nel testo evangelico della natività ma è tradizionale nel presepe?", options: ["Il bue e l'asinello", "Il leone", "Il cammello bianco", "La colomba"], correct: 0 },
+          { q: "Quale espressione riassume il senso della venuta di Gesù secondo Giovanni 1,14?", options: ["Il Verbo si fece carne", "Il mondo svanì", "La legge fu abolita", "Il cielo si chiuse"], correct: 0 },
+          { q: "Chi disse a Maria: 'Benedetta tu fra le donne'?", options: ["Elisabetta", "Erode", "Pilato", "Tommaso"], correct: 0 },
+          { q: "Quale cantico pronuncia Maria in visita a Elisabetta?", options: ["Il Magnificat", "Il Gloria", "Il Credo", "Il Te Deum"], correct: 0 },
+          { q: "Quale cantico pronuncia Zaccaria alla nascita di Giovanni?", options: ["Il Benedictus", "Il Magnificat", "L'Ave Maria", "Il Salve Regina"], correct: 0 },
+          { q: "Quale cantico pronuncia Simeone al tempio?", options: ["Il Nunc dimittis", "Il Magnificat", "Il Gloria", "L'Osanna"], correct: 0 }
+        ];
+
+        let posIdx = 0;
+        let phase = "roll_move"; // "roll_move" | "quiz" | "roll_outcome" | "won"
+        let diceValue = 1;
+        let isRolling = false;
+        let lastQuizCorrect = null;
+        let currentQuestion = null;
+        let usedQuestionIndices = new Set();
+        let statusMsg = "Tira il dado per partire da START! Sulle caselle con i numeri ti aspetta una domanda.";
+        let wonTriggered = false;
+        const timers = new Set();
+
+        function schedule(fn, ms) {
+          const id = window.setTimeout(() => {
+            timers.delete(id);
+            if (!wonTriggered) fn();
+          }, ms);
+          timers.add(id);
+          return id;
+        }
+
+        function clearTimers() {
+          timers.forEach((id) => window.clearTimeout(id));
+          timers.clear();
+        }
+
+        function pickNextQuestion() {
+          if (usedQuestionIndices.size >= QUESTIONS_BANK.length) {
+            usedQuestionIndices.clear();
+          }
+          const available = [];
+          for (let i = 0; i < QUESTIONS_BANK.length; i++) {
+            if (!usedQuestionIndices.has(i)) available.push(i);
+          }
+          const chosenIdx = available[Math.floor(Math.random() * available.length)];
+          usedQuestionIndices.add(chosenIdx);
+          return QUESTIONS_BANK[chosenIdx];
+        }
+
+        function checkWin() {
+          if (wonTriggered) return true;
+          if (posIdx >= TRACK.length - 1) {
+            posIdx = TRACK.length - 1;
+            phase = "won";
+            wonTriggered = true;
+            clearTimers();
+            markDayWon(dayNum);
+            return true;
+          }
+          return false;
+        }
+
+        function evaluateCurrentTile() {
+          const tile = TRACK[posIdx];
+          if (!tile) return;
+
+          if (tile.kind === "goal") {
+            checkWin();
+            return;
+          }
+
+          if (tile.kind === "num") {
+            currentQuestion = pickNextQuestion();
+            phase = "quiz";
+            statusMsg = `Casella numero ${tile.label}! Rispondi alla domanda: se è giusta tiri il dado e vai avanti, sennò tiri il dado e vai indietro.`;
+            render();
+            return;
+          }
+
+          phase = "roll_move";
+          statusMsg = `Casella ${tile.label}: nessun numero, tira di nuovo il dado per avanzare!`;
+          render();
+        }
+
+        function stepPosition(delta) {
+          const prev = posIdx;
+          posIdx = Math.max(0, Math.min(TRACK.length - 1, posIdx + delta));
+          return posIdx !== prev;
+        }
+
+        function rollDiceAnimation(onDone) {
+          if (isRolling || wonTriggered) return;
+          isRolling = true;
+          render();
+
+          let ticks = 0;
+          const totalTicks = 8;
+          const interval = window.setInterval(() => {
+            ticks += 1;
+            diceValue = Math.floor(Math.random() * 6) + 1;
+            const diceFaceEl = container.querySelector("#oca-dice-face");
+            if (diceFaceEl) diceFaceEl.textContent = String(diceValue);
+
+            if (ticks >= totalTicks) {
+              window.clearInterval(interval);
+              isRolling = false;
+              if (!wonTriggered) onDone(diceValue);
+            }
+          }, 55);
+          timers.add(interval);
+        }
+
+        function handleRollButton() {
+          if (isRolling || wonTriggered) return;
+
+          if (phase === "roll_move") {
+            rollDiceAnimation((rolled) => {
+              const moved = stepPosition(rolled);
+              if (checkWin()) return;
+              if (!moved && posIdx === 0) {
+                statusMsg = `Hai fatto ${rolled}, resti su START. Tira ancora!`;
+              } else {
+                statusMsg = `Hai fatto ${rolled} e sei avanzato di ${rolled} ${rolled === 1 ? "casella" : "caselle"}!`;
+              }
+              evaluateCurrentTile();
+            });
+            return;
+          }
+
+          if (phase === "roll_outcome") {
+            rollDiceAnimation((rolled) => {
+              if (lastQuizCorrect) {
+                stepPosition(rolled);
+                if (checkWin()) return;
+                statusMsg = `Risposta giusta! Hai fatto ${rolled} e vai AVANTI di ${rolled} ${rolled === 1 ? "casella" : "caselle"}.`;
+              } else {
+                stepPosition(-rolled);
+                statusMsg = `Risposta sbagliata! Hai fatto ${rolled} e vai INDIETRO di ${rolled} ${rolled === 1 ? "casella" : "caselle"}.`;
+              }
+              evaluateCurrentTile();
+            });
+          }
+        }
+
+        function answerQuiz(optIdx) {
+          if (phase !== "quiz" || !currentQuestion || wonTriggered) return;
+          const isCorrect = optIdx === currentQuestion.correct;
+          lastQuizCorrect = isCorrect;
+          phase = "roll_outcome";
+
+          if (isCorrect) {
+            statusMsg = "Risposta ESATTA! Ora tira il dado per andare AVANTI!";
+          } else {
+            const correctText = currentQuestion.options[currentQuestion.correct];
+            statusMsg = `Risposta SBAGLIATA (era: "${correctText}"). Ora tira il dado per andare INDIETRO!`;
+          }
+          render();
+        }
+
+        function renderBoardGrid() {
+          const rows = 7;
+          const cols = 5;
+          const trackByCoord = new Map();
+          TRACK.forEach((t, idx) => {
+            trackByCoord.set(`${t.r},${t.c}`, { ...t, idx });
+          });
+
+          let cellsHtml = "";
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const info = trackByCoord.get(`${r},${c}`);
+              if (!info) {
+                cellsHtml += `<div class="aspect-square rounded-[3px]"></div>`;
+                continue;
+              }
+
+              const isPlayerHere = info.idx === posIdx;
+              const kindClass =
+                info.kind === "start"
+                  ? "oca-cell-start"
+                  : info.kind === "goal"
+                    ? "oca-cell-goal"
+                    : info.kind === "num"
+                      ? "oca-cell-num"
+                      : "oca-cell-x";
+
+              const activeClass = isPlayerHere ? "oca-cell-active" : "";
+              const labelColor =
+                info.kind === "num"
+                  ? "text-amber-900 text-sm sm:text-base font-bold"
+                  : info.kind === "goal"
+                    ? "text-amber-950 text-xs sm:text-sm font-bold"
+                    : info.kind === "start"
+                      ? "text-emerald-900 text-[9px] sm:text-[10px] font-bold"
+                      : "text-rose-900 text-xs sm:text-sm font-bold";
+
+              cellsHtml += `
+                <div class="oca-cell aspect-square ${kindClass} ${activeClass} p-0.5 select-none">
+                  <span class="${labelColor} leading-none">${info.label}</span>
+                  ${
+                    isPlayerHere
+                      ? `<span class="mt-0.5 text-xs sm:text-sm leading-none" title="La tua pedina">🐤</span>`
+                      : `<span class="mt-0.5 text-[9px] text-zinc-400 leading-none">${info.idx + 1}</span>`
+                  }
+                </div>
+              `;
+            }
+          }
+
+          return `
+            <div class="oca-notebook-bg rounded-xl p-2.5 sm:p-3 w-full max-w-[300px] mx-auto shadow-inner">
+              <div class="grid grid-cols-5 gap-1 w-full">
+                ${cellsHtml}
+              </div>
+            </div>
+          `;
+        }
+
+        function render() {
+          const curTile = TRACK[posIdx] || TRACK[0];
+          const diceBtnLabel =
+            phase === "roll_move"
+              ? `🎲 Tira Dado (Avanza)`
+              : phase === "roll_outcome"
+                ? lastQuizCorrect
+                  ? `🎲 Tira Dado (Vai Avanti)`
+                  : `🎲 Tira Dado (Vai Indietro)`
+                : `🎲 Dado`;
+
+          container.innerHTML = `
+            <div class="w-full max-w-xl mx-auto flex flex-col items-center gap-3">
+              <div class="w-full border-2 border-zinc-900 rounded-xl bg-amber-50 p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-zinc-900">
+                <span>Casella: <span class="text-blue-900">${posIdx + 1} / ${TRACK.length}</span></span>
+                <span>Riquadro: <span class="text-amber-900">${curTile.label}</span></span>
+                <span>Traguardo: <span class="text-emerald-800">Casella ${TRACK.length}</span></span>
+              </div>
+
+              <div class="w-full flex items-center justify-center">
+                ${renderBoardGrid()}
+              </div>
+
+              <div class="w-full border-2 border-zinc-900 rounded-lg bg-white px-3 py-2 text-center text-xs sm:text-sm font-bold text-zinc-900">
+                ${statusMsg}
+              </div>
+
+              ${
+                phase === "quiz" && currentQuestion
+                  ? `
+                    <div class="border-2 border-amber-800 rounded-xl bg-amber-50 p-3 flex flex-col gap-2.5">
+                      <div class="text-xs font-bold uppercase text-amber-900">
+                        Domanda — Casella numero ${curTile.label}
+                      </div>
+                      <div class="text-sm sm:text-base font-bold text-zinc-900">
+                        ${currentQuestion.q}
+                      </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        ${currentQuestion.options.map((opt, i) => `
+                          <button
+                            type="button"
+                            data-opt-idx="${i}"
+                            class="oca-opt-btn sketch-btn px-3 py-2 text-xs sm:text-sm font-bold text-left"
+                          >
+                            ${String.fromCharCode(65 + i)}) ${opt}
+                          </button>
+                        `).join("")}
+                      </div>
+                    </div>
+                  `
+                  : `
+                    <div class="flex items-center justify-center gap-3 pt-0.5">
+                      <div
+                        id="oca-dice-face"
+                        class="${isRolling ? "oca-dice-rolling" : ""} w-12 h-12 rounded-xl border-2 border-zinc-900 bg-white shadow-md flex items-center justify-center handwritten-title text-2xl font-bold text-zinc-900 select-none"
+                      >
+                        ${diceValue}
+                      </div>
+                      <button
+                        type="button"
+                        id="oca-roll-btn"
+                        ${isRolling || (phase !== "roll_move" && phase !== "roll_outcome") ? "disabled" : ""}
+                        class="sketch-btn sketch-btn-gold px-5 py-2.5 text-sm font-bold"
+                      >
+                        ${isRolling ? "🎲 Lancio..." : diceBtnLabel}
+                      </button>
+                    </div>
+                  `
+              }
+            </div>
+          `;
+
+          const rollBtn = container.querySelector("#oca-roll-btn");
+          if (rollBtn) {
+            rollBtn.addEventListener("click", handleRollButton);
+          }
+
+          container.querySelectorAll(".oca-opt-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const idx = parseInt(btn.getAttribute("data-opt-idx"), 10);
+              if (!Number.isNaN(idx)) {
+                answerQuiz(idx);
+              }
+            });
+          });
+        }
+
+        render();
+
+        state.cleanupFn = () => {
+          wonTriggered = true;
+          clearTimers();
+        };
       }
 
       // Gioco del 9 Dicembre: Roblox Clicker dell'Avvento (Obiettivo: 100.000.000 -> parola "ROBLOX")
