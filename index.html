@@ -869,6 +869,11 @@
           return;
         }
 
+        if (dayNum === 16) {
+          startPaperIoGame(body, dayNum);
+          return;
+        }
+
         startPlaceholderGame(body, dayNum, cfg);
       }
 
@@ -8066,6 +8071,835 @@
           if (renderer.domElement && renderer.domElement.parentNode) {
             renderer.domElement.parentNode.removeChild(renderer.domElement);
           }
+        };
+      }
+
+      // Gioco del 16 Dicembre: Paper.io contro i bot (conquista tutta la mappa)
+      const PAPERIO_AVATAR_SRC = "data:image/jpeg;base64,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";
+
+      function startPaperIoGame(container, dayNum) {
+        const COLS = 64;
+        const ROWS = 64;
+        const CELL = 18;
+        const VIEW = 340;
+        const BOT_COUNT = 6;
+        const START_LIVES = 3;
+        const WIN_PERCENT = 85; // quando tutti i bot sono eliminati e superi questa quota, il resto viene conquistato
+        const PLAYER_STEP = 0.11;
+        const BOT_STEP = 0.125;
+
+        const PALETTE = [
+          { fill: "rgba(251,146,60,0.55)", trail: "rgba(234,88,12,0.8)", solid: "#ea580c", mini: [251, 146, 60] },
+          { fill: "rgba(239,68,68,0.45)", trail: "rgba(220,38,38,0.8)", solid: "#dc2626", mini: [239, 68, 68] },
+          { fill: "rgba(59,130,246,0.45)", trail: "rgba(37,99,235,0.8)", solid: "#2563eb", mini: [59, 130, 246] },
+          { fill: "rgba(34,197,94,0.45)", trail: "rgba(22,163,74,0.8)", solid: "#16a34a", mini: [34, 197, 94] },
+          { fill: "rgba(168,85,247,0.45)", trail: "rgba(147,51,234,0.8)", solid: "#9333ea", mini: [168, 85, 247] },
+          { fill: "rgba(236,72,153,0.45)", trail: "rgba(219,39,119,0.8)", solid: "#db2777", mini: [236, 72, 153] },
+          { fill: "rgba(20,184,166,0.45)", trail: "rgba(13,148,136,0.8)", solid: "#0d9488", mini: [20, 184, 166] }
+        ];
+        const DIRS = [
+          { dx: 1, dy: 0 },
+          { dx: -1, dy: 0 },
+          { dx: 0, dy: 1 },
+          { dx: 0, dy: -1 }
+        ];
+
+        container.innerHTML = `
+          <div class="w-full max-w-sm flex flex-col items-center gap-2">
+            <div class="w-full flex items-center justify-between gap-2 border-2 border-zinc-900 rounded-xl bg-amber-50 px-3 py-2 text-xs sm:text-sm font-bold text-zinc-900">
+              <img src="${PAPERIO_AVATAR_SRC}" alt="" class="w-8 h-8 rounded-full border-2 border-zinc-900 object-cover" />
+              <span>Territorio: <span id="pi-pct" class="text-orange-700">0%</span></span>
+              <span>❤️ <span id="pi-lives">${START_LIVES}</span></span>
+              <span>🤖 <span id="pi-bots">${BOT_COUNT}</span></span>
+            </div>
+            <div class="relative w-full" style="max-width:${VIEW}px;">
+              <canvas id="pi-canvas" width="${VIEW * 2}" height="${VIEW * 2}"
+                style="width:100%;height:auto;aspect-ratio:1/1;touch-action:none;display:block;border:2.5px solid #18181b;border-radius:8px;background:#cbbfa8;box-shadow:3px 4px 0 #18181b;"></canvas>
+              <div id="pi-overlay" class="absolute inset-0 hidden flex-col items-center justify-center gap-3 text-center p-5 rounded-lg" style="background:rgba(255,253,249,0.94);"></div>
+              <div id="pi-toast" class="absolute left-1/2 top-2 hidden px-3 py-1 border-2 border-zinc-900 rounded-lg bg-amber-300 text-zinc-900 text-xs font-bold text-center" style="transform:translateX(-50%);max-width:90%;"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 w-40 select-none">
+              <div></div>
+              <button type="button" data-dir="3" class="pi-dpad sketch-btn py-2 text-lg font-bold">↑</button>
+              <div></div>
+              <button type="button" data-dir="1" class="pi-dpad sketch-btn py-2 text-lg font-bold">←</button>
+              <button type="button" data-dir="2" class="pi-dpad sketch-btn py-2 text-lg font-bold">↓</button>
+              <button type="button" data-dir="0" class="pi-dpad sketch-btn py-2 text-lg font-bold">→</button>
+            </div>
+            <p class="text-xs text-zinc-600 text-center">Scorri sulla mappa (o usa frecce/WASD/pulsanti) per muoverti. Esci dal tuo territorio e torna indietro per conquistare l'area! Se un bot tocca la tua scia perdi una vita. Elimina tutti i bot e prendi tutta la mappa!</p>
+          </div>
+        `;
+
+        const canvas = container.querySelector("#pi-canvas");
+        const ctx = canvas.getContext("2d");
+        ctx.scale(2, 2);
+        const overlay = container.querySelector("#pi-overlay");
+        const toastEl = container.querySelector("#pi-toast");
+        const pctEl = container.querySelector("#pi-pct");
+        const livesEl = container.querySelector("#pi-lives");
+        const botsEl = container.querySelector("#pi-bots");
+
+        const avatarImg = new Image();
+        let avatarReady = false;
+        avatarImg.onload = () => { avatarReady = true; };
+        avatarImg.src = PAPERIO_AVATAR_SRC;
+
+        // minimappa (1 pixel per cella)
+        const miniCanvas = document.createElement("canvas");
+        miniCanvas.width = COLS;
+        miniCanvas.height = ROWS;
+        const miniCtx = miniCanvas.getContext("2d");
+        let miniData = miniCtx.createImageData ? miniCtx.createImageData(COLS, ROWS) : null;
+
+        let own = new Int16Array(COLS * ROWS);
+        let trail = new Int16Array(COLS * ROWS);
+        let ents = [];
+        let phase = "ready"; // ready | playing | sweeping | gameover | won | closed
+        let animId = null;
+        let lastTs = 0;
+        let lives = START_LIVES;
+        let inputDir = null;
+        let miniDirty = true;
+        let statsTimer = 0;
+        let respawnTimer = 0;
+        let sweepList = [];
+        let wonTriggered = false;
+        let toastTimer = 0;
+        let camX = 0;
+        let camY = 0;
+        let shake = 0;
+        let time = 0;
+
+        function showToast(text, secs) {
+          toastEl.textContent = text;
+          toastEl.classList.remove("hidden");
+          toastTimer = secs || 1.8;
+        }
+
+        function showOverlay(html) {
+          overlay.innerHTML = html;
+          overlay.classList.remove("hidden");
+          overlay.style.display = "flex";
+        }
+
+        function hideOverlay() {
+          overlay.classList.add("hidden");
+          overlay.style.display = "none";
+          overlay.innerHTML = "";
+        }
+
+        function idx(x, y) {
+          return y * COLS + x;
+        }
+
+        function makeEntity(id, x, y, isBot) {
+          return {
+            id, x, y, px: x, py: y,
+            dx: 0, dy: 0,
+            bot: isBot,
+            alive: true,
+            trailCells: [],
+            acc: Math.random() * 0.1,
+            interval: isBot ? (id <= 2 ? BOT_STEP * 0.92 : BOT_STEP) : PLAYER_STEP,
+            hunter: isBot && id <= 2,
+            plan: [],
+            invuln: 0
+          };
+        }
+
+        function claimSquare(e, cx, cy) {
+          for (let y = cy - 1; y <= cy + 1; y++) {
+            for (let x = cx - 1; x <= cx + 1; x++) {
+              if (x >= 0 && y >= 0 && x < COLS && y < ROWS) own[idx(x, y)] = e.id;
+            }
+          }
+        }
+
+        function resetWorld() {
+          own = new Int16Array(COLS * ROWS).fill(-1);
+          trail = new Int16Array(COLS * ROWS).fill(-1);
+          ents = [];
+          const player = makeEntity(0, Math.floor(COLS / 2), Math.floor(ROWS / 2), false);
+          player.invuln = 0;
+          ents.push(player);
+          claimSquare(player, player.x, player.y);
+          const spawns = [
+            [9, 9],
+            [COLS - 10, 9],
+            [9, ROWS - 10],
+            [COLS - 10, ROWS - 10],
+            [Math.floor(COLS / 2), 9],
+            [Math.floor(COLS / 2), ROWS - 10]
+          ];
+          for (let i = 0; i < BOT_COUNT; i++) {
+            const b = makeEntity(i + 1, spawns[i][0], spawns[i][1], true);
+            ents.push(b);
+            claimSquare(b, b.x, b.y);
+          }
+          lives = START_LIVES;
+          inputDir = null;
+          miniDirty = true;
+          respawnTimer = 0;
+          sweepList = [];
+          shake = 0;
+          camX = player.x * CELL - VIEW / 2 + CELL / 2;
+          camY = player.y * CELL - VIEW / 2 + CELL / 2;
+          updateStats(true);
+        }
+
+        function countCells(id) {
+          let n = 0;
+          for (let i = 0; i < own.length; i++) if (own[i] === id) n++;
+          return n;
+        }
+
+        function updateStats(force) {
+          const total = COLS * ROWS;
+          pctEl.textContent = `${Math.floor((countCells(0) / total) * 100)}%`;
+          livesEl.textContent = String(Math.max(0, lives));
+          botsEl.textContent = String(ents.filter((e) => e.bot && e.alive).length);
+          void force;
+        }
+
+        function clearTrail(e) {
+          for (const i of e.trailCells) if (trail[i] === e.id) trail[i] = -1;
+          e.trailCells = [];
+        }
+
+        function killEntity(e, killer) {
+          if (!e.alive) return;
+          if (!e.bot && e.invuln > 0) return;
+          clearTrail(e);
+          if (e.bot) {
+            e.alive = false;
+            for (let i = 0; i < own.length; i++) if (own[i] === e.id) own[i] = -1;
+            miniDirty = true;
+            showToast(killer && killer.id === 0 ? "🎯 Bot eliminato da te!" : "🤖 Un bot è stato eliminato!", 1.6);
+            checkWin();
+          } else {
+            lives -= 1;
+            e.alive = false;
+            e.dx = 0;
+            e.dy = 0;
+            shake = 1;
+            miniDirty = true;
+            showToast("💥 Sei stato colpito!", 1.6);
+            if (lives <= 0) {
+              loseGame();
+            } else {
+              respawnTimer = 1.2;
+            }
+          }
+          updateStats(true);
+        }
+
+        function respawnPlayer() {
+          const p = ents[0];
+          const cells = [];
+          for (let i = 0; i < own.length; i++) if (own[i] === 0) cells.push(i);
+          let spot;
+          if (cells.length > 0) {
+            spot = cells[Math.floor(Math.random() * cells.length)];
+            p.x = spot % COLS;
+            p.y = Math.floor(spot / COLS);
+          } else {
+            p.x = 4 + Math.floor(Math.random() * (COLS - 8));
+            p.y = 4 + Math.floor(Math.random() * (ROWS - 8));
+            claimSquare(p, p.x, p.y);
+          }
+          p.px = p.x;
+          p.py = p.y;
+          p.dx = 0;
+          p.dy = 0;
+          p.alive = true;
+          p.invuln = 2;
+          p.trailCells = [];
+          inputDir = null;
+          miniDirty = true;
+          updateStats(true);
+        }
+
+        function loseGame() {
+          setTimeout(() => {
+            if (phase !== "playing") return;
+            phase = "gameover";
+            showOverlay(`
+              <div class="text-3xl">😵</div>
+              <div class="handwritten-title text-2xl font-bold text-rose-800">Game over!</div>
+              <p class="text-sm text-zinc-700">I bot hanno vinto questa volta. Territorio: <b>${pctEl.textContent}</b></p>
+              <button type="button" id="pi-retry-btn" class="sketch-btn sketch-btn-gold px-5 py-2 text-sm font-bold">↺ Riprova</button>
+            `);
+            overlay.querySelector("#pi-retry-btn").addEventListener("click", startRun);
+          }, 700);
+        }
+
+        function checkWin() {
+          if (phase !== "playing") return;
+          if (ents.some((e) => e.bot && e.alive)) return;
+          const total = COLS * ROWS;
+          if ((countCells(0) / total) * 100 < WIN_PERCENT) {
+            showToast("Tutti i bot eliminati! Conquista il resto della mappa!", 2.6);
+            return;
+          }
+          startSweep();
+        }
+
+        function startSweep() {
+          phase = "sweeping";
+          const p = ents[0];
+          for (let i = 0; i < trail.length; i++) if (trail[i] === 0) trail[i] = -1;
+          p.trailCells = [];
+          sweepList = [];
+          for (let i = 0; i < own.length; i++) if (own[i] !== 0) sweepList.push(i);
+          // dal più vicino al giocatore al più lontano
+          sweepList.sort((a, b) => {
+            const da = Math.abs((a % COLS) - p.x) + Math.abs(Math.floor(a / COLS) - p.y);
+            const db = Math.abs((b % COLS) - p.x) + Math.abs(Math.floor(b / COLS) - p.y);
+            return da - db;
+          });
+          showToast("👑 Hai conquistato tutta la mappa!", 3);
+        }
+
+        // conquista dopo che una scia chiude un anello
+        function closeLoop(e) {
+          for (const i of e.trailCells) {
+            trail[i] = -1;
+            own[i] = e.id;
+          }
+          e.trailCells = [];
+          // flood fill dall'esterno
+          const outside = new Uint8Array(COLS * ROWS);
+          const stack = [];
+          function push(x, y) {
+            if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return;
+            const i = idx(x, y);
+            if (outside[i] || own[i] === e.id) return;
+            outside[i] = 1;
+            stack.push(i);
+          }
+          for (let x = 0; x < COLS; x++) { push(x, 0); push(x, ROWS - 1); }
+          for (let y = 0; y < ROWS; y++) { push(0, y); push(COLS - 1, y); }
+          while (stack.length) {
+            const i = stack.pop();
+            const x = i % COLS;
+            const y = Math.floor(i / COLS);
+            push(x + 1, y);
+            push(x - 1, y);
+            push(x, y + 1);
+            push(x, y - 1);
+          }
+          const victims = new Set();
+          for (let i = 0; i < own.length; i++) {
+            if (!outside[i] && own[i] !== e.id) {
+              if (trail[i] !== -1 && trail[i] !== e.id) victims.add(trail[i]);
+              own[i] = e.id;
+            }
+          }
+          miniDirty = true;
+          for (const vid of victims) {
+            const v = ents[vid];
+            if (v && v.alive) killEntity(v, e);
+          }
+          // bot che hanno perso tutto il territorio
+          for (const b of ents) {
+            if (b.alive && countCells(b.id) === 0 && b.id !== e.id) killEntity(b, e);
+          }
+          if (!e.bot && phase === "playing") {
+            const total = COLS * ROWS;
+            const pct = (countCells(0) / total) * 100;
+            if (pct >= 99.5) startSweep();
+            else checkWin();
+          }
+          updateStats(true);
+        }
+
+        function inBounds(x, y) {
+          return x >= 0 && y >= 0 && x < COLS && y < ROWS;
+        }
+
+        function isSafeFor(e, x, y) {
+          return inBounds(x, y) && trail[idx(x, y)] !== e.id;
+        }
+
+        function steerTo(e, tx, ty) {
+          let best = null;
+          let bestScore = 1e9;
+          const outside = e.trailCells.length > 0;
+          for (const d of DIRS) {
+            if (outside && d.dx === -e.dx && d.dy === -e.dy && (e.dx !== 0 || e.dy !== 0)) continue;
+            const nx = e.x + d.dx;
+            const ny = e.y + d.dy;
+            if (!isSafeFor(e, nx, ny)) continue;
+            // evita di camminare vicino al bordo senza motivo
+            const edge = Math.min(nx, ny, COLS - 1 - nx, ROWS - 1 - ny);
+            const score = Math.abs(nx - tx) + Math.abs(ny - ty) + Math.random() * 0.6 + (edge < 2 && e.bot ? 4 : 0);
+            if (score < bestScore) {
+              bestScore = score;
+              best = d;
+            }
+          }
+          if (best) {
+            e.dx = best.dx;
+            e.dy = best.dy;
+            return true;
+          }
+          return false;
+        }
+
+        function nearestEnemyTrail(e, radius) {
+          let best = null;
+          let bd = 1e9;
+          for (let y = Math.max(0, e.y - radius); y <= Math.min(ROWS - 1, e.y + radius); y++) {
+            for (let x = Math.max(0, e.x - radius); x <= Math.min(COLS - 1, e.x + radius); x++) {
+              const t = trail[idx(x, y)];
+              if (t === -1 || t === e.id) continue;
+              if (t === 0 && ents[0].invuln > 0) continue;
+              const d = Math.abs(x - e.x) + Math.abs(y - e.y) - (t === 0 ? 3 : 0);
+              if (d < bd) {
+                bd = d;
+                best = { x, y };
+              }
+            }
+          }
+          return best;
+        }
+
+        function nearestOwn(e) {
+          for (let r = 1; r < 30; r++) {
+            let best = null;
+            let bd = 1e9;
+            for (let y = Math.max(0, e.y - r); y <= Math.min(ROWS - 1, e.y + r); y++) {
+              for (let x = Math.max(0, e.x - r); x <= Math.min(COLS - 1, e.x + r); x++) {
+                if (own[idx(x, y)] !== e.id) continue;
+                const d = Math.abs(x - e.x) + Math.abs(y - e.y);
+                if (d < bd) {
+                  bd = d;
+                  best = { x, y };
+                }
+              }
+            }
+            if (best) return best;
+          }
+          return null;
+        }
+
+        function planLoop(e) {
+          const mySize = countCells(e.id);
+          const growth = Math.min(10, Math.floor(mySize / 30));
+          const options = DIRS.filter((d) => {
+            const L = 6;
+            const fx = e.x + d.dx * L;
+            const fy = e.y + d.dy * L;
+            return inBounds(fx, fy) && fx > 1 && fy > 1 && fx < COLS - 2 && fy < ROWS - 2;
+          });
+          const d = options.length ? options[Math.floor(Math.random() * options.length)] : DIRS[Math.floor(Math.random() * 4)];
+          const p = Math.random() < 0.5 ? { dx: d.dy, dy: d.dx } : { dx: -d.dy, dy: -d.dx };
+          const L = 2 + Math.floor(Math.random() * (3 + growth));
+          const W = 2 + Math.floor(Math.random() * (3 + growth));
+          e.plan = [
+            { dx: d.dx, dy: d.dy, n: L },
+            { dx: p.dx, dy: p.dy, n: W },
+            { dx: -d.dx, dy: -d.dy, n: 60 }
+          ];
+        }
+
+        function botThink(e) {
+          const here = idx(e.x, e.y);
+          const home = own[here] === e.id;
+          if (home && e.trailCells.length === 0) {
+            if (e.plan.length === 0) planLoop(e);
+            if (e.hunter && ents[0].alive && Math.random() < 0.5) {
+              const pl = ents[0];
+              const d = DIRS.filter((q) => inBounds(e.x + q.dx * 4, e.y + q.dy * 4));
+              let bestD = null;
+              let bs = 1e9;
+              for (const q of d) {
+                const sc = Math.abs(e.x + q.dx - pl.x) + Math.abs(e.y + q.dy - pl.y);
+                if (sc < bs) { bs = sc; bestD = q; }
+              }
+              if (bestD && e.plan.length) {
+                const perp = Math.random() < 0.5 ? { dx: bestD.dy, dy: bestD.dx } : { dx: -bestD.dy, dy: -bestD.dx };
+                e.plan = [
+                  { dx: bestD.dx, dy: bestD.dy, n: 5 + Math.floor(Math.random() * 6) },
+                  { dx: perp.dx, dy: perp.dy, n: 4 + Math.floor(Math.random() * 4) },
+                  { dx: -bestD.dx, dy: -bestD.dy, n: 80 }
+                ];
+              }
+            }
+          }
+          // attacco opportunistico alle scie nemiche vicine
+          if (e.trailCells.length < (e.hunter ? 16 : 11)) {
+            const target = nearestEnemyTrail(e, e.hunter ? 9 : 6);
+            if (target && Math.random() < (e.hunter ? 0.85 : 0.6)) {
+              if (steerTo(e, target.x, target.y)) {
+                e.plan = [];
+                return;
+              }
+            }
+          }
+          // scia troppo lunga: torna a casa
+          if (e.trailCells.length > 22) e.plan = [];
+          if (e.plan.length > 0) {
+            const seg = e.plan[0];
+            e.dx = seg.dx;
+            e.dy = seg.dy;
+            seg.n -= 1;
+            if (seg.n <= 0) e.plan.shift();
+            const nx = e.x + e.dx;
+            const ny = e.y + e.dy;
+            if (!isSafeFor(e, nx, ny) || (e.trailCells.length > 0 && !inBounds(nx + e.dx, ny + e.dy))) {
+              e.plan = [];
+              const home2 = nearestOwn(e);
+              if (home2) steerTo(e, home2.x, home2.y);
+              else steerTo(e, COLS / 2, ROWS / 2);
+            }
+            return;
+          }
+          // senza piano: rientra
+          if (e.trailCells.length > 0) {
+            const h = nearestOwn(e);
+            if (h && steerTo(e, h.x, h.y)) return;
+          }
+          if (e.dx === 0 && e.dy === 0) planLoop(e);
+        }
+
+        function applyPlayerInput(e) {
+          if (!inputDir) return;
+          const outside = e.trailCells.length > 0;
+          const reversing = inputDir.dx === -e.dx && inputDir.dy === -e.dy && (e.dx !== 0 || e.dy !== 0);
+          if (outside && reversing) return;
+          e.dx = inputDir.dx;
+          e.dy = inputDir.dy;
+        }
+
+        function stepEntity(e) {
+          if (!e.alive) return;
+          if (e.bot) botThink(e);
+          else applyPlayerInput(e);
+          if (e.dx === 0 && e.dy === 0) {
+            e.px = e.x;
+            e.py = e.y;
+            return;
+          }
+          const nx = e.x + e.dx;
+          const ny = e.y + e.dy;
+          if (!inBounds(nx, ny)) {
+            if (e.bot) {
+              killEntity(e, null);
+            } else {
+              e.dx = 0;
+              e.dy = 0;
+            }
+            return;
+          }
+          e.px = e.x;
+          e.py = e.y;
+          e.x = nx;
+          e.y = ny;
+          const i = idx(nx, ny);
+
+          // scontro frontale con un'altra testa fuori dal territorio
+          for (const o of ents) {
+            if (o === e || !o.alive) continue;
+            if (o.x === nx && o.y === ny && own[i] !== e.id && own[i] !== o.id) {
+              killEntity(o, e);
+              killEntity(e, o);
+              if (!e.alive) return;
+            }
+          }
+
+          const t = trail[i];
+          if (t !== -1) {
+            if (t === e.id) {
+              killEntity(e, e);
+              return;
+            }
+            const victim = ents[t];
+            if (victim && !(victim.id === 0 && victim.invuln > 0)) killEntity(victim, e);
+          }
+          if (own[i] === e.id) {
+            if (e.trailCells.length > 0) closeLoop(e);
+          } else {
+            trail[i] = e.id;
+            e.trailCells.push(i);
+          }
+        }
+
+        function update(dt) {
+          time += dt;
+          if (toastTimer > 0) {
+            toastTimer -= dt;
+            if (toastTimer <= 0) toastEl.classList.add("hidden");
+          }
+          shake = Math.max(0, shake - dt * 3);
+          if (phase === "sweeping") {
+            const n = Math.max(30, Math.ceil(sweepList.length * dt * 1.4));
+            for (let k = 0; k < n && sweepList.length; k++) own[sweepList.shift()] = 0;
+            miniDirty = true;
+            if (sweepList.length === 0) {
+              phase = "won";
+              updateStats(true);
+              setTimeout(() => {
+                if (wonTriggered) return;
+                wonTriggered = true;
+                markDayWon(dayNum);
+              }, 1200);
+            }
+            return;
+          }
+          if (phase !== "playing") return;
+          const p = ents[0];
+          if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+          if (!p.alive && respawnTimer > 0) {
+            respawnTimer -= dt;
+            if (respawnTimer <= 0) respawnPlayer();
+          }
+          for (const e of ents) {
+            if (!e.alive) continue;
+            e.acc += dt;
+            let guard = 0;
+            while (e.acc >= e.interval && guard < 3) {
+              e.acc -= e.interval;
+              stepEntity(e);
+              guard++;
+              if (!e.alive || phase !== "playing") break;
+            }
+          }
+          statsTimer += dt;
+          if (statsTimer > 0.3) {
+            statsTimer = 0;
+            updateStats(false);
+          }
+        }
+
+        function renderPos(e) {
+          const k = Math.min(1, e.acc / e.interval);
+          return {
+            x: (e.px + (e.x - e.px) * k) * CELL + CELL / 2,
+            y: (e.py + (e.y - e.py) * k) * CELL + CELL / 2
+          };
+        }
+
+        function updateMini() {
+          if (!miniDirty || !miniData) return;
+          miniDirty = false;
+          const d = miniData.data;
+          for (let i = 0; i < own.length; i++) {
+            const o = own[i];
+            const c = o === -1 ? [250, 246, 238] : PALETTE[o].mini;
+            d[i * 4] = c[0];
+            d[i * 4 + 1] = c[1];
+            d[i * 4 + 2] = c[2];
+            d[i * 4 + 3] = 255;
+          }
+          miniCtx.putImageData(miniData, 0, 0);
+        }
+
+        function draw(dt) {
+          const p = ents[0];
+          const pp = renderPos(p);
+          const targetX = pp.x - VIEW / 2;
+          const targetY = pp.y - VIEW / 2;
+          const a = 1 - Math.exp(-dt * 10);
+          camX += (targetX - camX) * a;
+          camY += (targetY - camY) * a;
+          const mapW = COLS * CELL;
+          const mapH = ROWS * CELL;
+          const cx = Math.max(-20, Math.min(mapW - VIEW + 20, camX));
+          const cy = Math.max(-20, Math.min(mapH - VIEW + 20, camY));
+          const sx = shake > 0 ? (Math.random() - 0.5) * 6 * shake : 0;
+          const sy = shake > 0 ? (Math.random() - 0.5) * 6 * shake : 0;
+
+          ctx.setTransform(2, 0, 0, 2, 0, 0);
+          ctx.fillStyle = "#cbbfa8";
+          ctx.fillRect(0, 0, VIEW, VIEW);
+          ctx.save();
+          ctx.translate(-cx + sx, -cy + sy);
+
+          ctx.fillStyle = "#fffdf9";
+          ctx.fillRect(0, 0, mapW, mapH);
+
+          const x0 = Math.max(0, Math.floor(cx / CELL));
+          const y0 = Math.max(0, Math.floor(cy / CELL));
+          const x1 = Math.min(COLS - 1, Math.ceil((cx + VIEW) / CELL));
+          const y1 = Math.min(ROWS - 1, Math.ceil((cy + VIEW) / CELL));
+
+          ctx.strokeStyle = "rgba(24,24,27,0.07)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let x = x0; x <= x1 + 1; x++) {
+            ctx.moveTo(x * CELL, y0 * CELL);
+            ctx.lineTo(x * CELL, (y1 + 1) * CELL);
+          }
+          for (let y = y0; y <= y1 + 1; y++) {
+            ctx.moveTo(x0 * CELL, y * CELL);
+            ctx.lineTo((x1 + 1) * CELL, y * CELL);
+          }
+          ctx.stroke();
+
+          for (let y = y0; y <= y1; y++) {
+            for (let x = x0; x <= x1; x++) {
+              const i = idx(x, y);
+              const o = own[i];
+              if (o !== -1) {
+                ctx.fillStyle = PALETTE[o].fill;
+                ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+              }
+              const t = trail[i];
+              if (t !== -1) {
+                ctx.fillStyle = PALETTE[t].trail;
+                ctx.fillRect(x * CELL + 2, y * CELL + 2, CELL - 4, CELL - 4);
+              }
+            }
+          }
+
+          ctx.strokeStyle = "#18181b";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(0, 0, mapW, mapH);
+
+          for (const e of ents) {
+            if (!e.alive) continue;
+            const pos = renderPos(e);
+            if (e.id === 0) {
+              ctx.globalAlpha = e.invuln > 0 && Math.floor(time * 10) % 2 === 0 ? 0.45 : 1;
+              const r = CELL * 0.95;
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+              ctx.closePath();
+              ctx.fillStyle = "#fff";
+              ctx.fill();
+              if (avatarReady) {
+                ctx.clip();
+                ctx.drawImage(avatarImg, pos.x - r, pos.y - r, r * 2, r * 2);
+              }
+              ctx.restore();
+              ctx.beginPath();
+              ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+              ctx.lineWidth = 3;
+              ctx.strokeStyle = PALETTE[0].solid;
+              ctx.stroke();
+              ctx.globalAlpha = 1;
+            } else {
+              const r = CELL * 0.7;
+              ctx.beginPath();
+              ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+              ctx.fillStyle = PALETTE[e.id].solid;
+              ctx.fill();
+              ctx.lineWidth = 2;
+              ctx.strokeStyle = "#18181b";
+              ctx.stroke();
+              ctx.fillStyle = "#fff";
+              ctx.beginPath();
+              ctx.arc(pos.x - r * 0.35, pos.y - r * 0.15, r * 0.22, 0, Math.PI * 2);
+              ctx.arc(pos.x + r * 0.35, pos.y - r * 0.15, r * 0.22, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = "#18181b";
+              ctx.beginPath();
+              ctx.arc(pos.x - r * 0.35 + e.dx * 1.5, pos.y - r * 0.15 + e.dy * 1.5, r * 0.1, 0, Math.PI * 2);
+              ctx.arc(pos.x + r * 0.35 + e.dx * 1.5, pos.y - r * 0.15 + e.dy * 1.5, r * 0.1, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+
+          // minimappa
+          updateMini();
+          const MS = 76;
+          const mx = VIEW - MS - 6;
+          const my = 6;
+          ctx.globalAlpha = 0.92;
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(mx - 2, my - 2, MS + 4, MS + 4);
+          ctx.globalAlpha = 1;
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(miniCanvas, mx, my, MS, MS);
+          ctx.strokeStyle = "#18181b";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(mx - 2, my - 2, MS + 4, MS + 4);
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = "rgba(24,24,27,0.8)";
+          ctx.strokeRect(mx + (cx / mapW) * MS, my + (cy / mapH) * MS, (VIEW / mapW) * MS, (VIEW / mapH) * MS);
+          if (p.alive) {
+            ctx.fillStyle = "#18181b";
+            ctx.fillRect(mx + (p.x / COLS) * MS - 1.5, my + (p.y / ROWS) * MS - 1.5, 3, 3);
+          }
+        }
+
+        function loop(ts) {
+          const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
+          lastTs = ts;
+          update(dt);
+          draw(dt);
+          animId = requestAnimationFrame(loop);
+        }
+
+        function startRun() {
+          hideOverlay();
+          resetWorld();
+          phase = "playing";
+        }
+
+        function showStartOverlay() {
+          showOverlay(`
+            <img src="${PAPERIO_AVATAR_SRC}" alt="" class="w-16 h-16 rounded-full border-2 border-zinc-900 object-cover" />
+            <div class="handwritten-title text-2xl font-bold text-zinc-900">Paper.io</div>
+            <p class="text-sm text-zinc-700">Conquista tutta la mappa contro <b>${BOT_COUNT} bot</b>!<br/>Esci dal tuo territorio, disegna una scia e rientra per prendere l'area. Taglia le scie dei bot per eliminarli, ma proteggi la tua!</p>
+            <button type="button" id="pi-start-btn" class="sketch-btn sketch-btn-gold px-5 py-2 text-sm font-bold">▶ Inizia</button>
+          `);
+          overlay.querySelector("#pi-start-btn").addEventListener("click", startRun);
+        }
+
+        function setDir(i) {
+          inputDir = DIRS[i];
+        }
+
+        // swipe
+        let swipeStart = null;
+        function onPointerDown(e) {
+          e.preventDefault();
+          swipeStart = { x: e.clientX, y: e.clientY };
+        }
+        function onPointerMove(e) {
+          if (!swipeStart) return;
+          const dx = e.clientX - swipeStart.x;
+          const dy = e.clientY - swipeStart.y;
+          if (Math.abs(dx) < 14 && Math.abs(dy) < 14) return;
+          if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? 0 : 1);
+          else setDir(dy > 0 ? 2 : 3);
+          swipeStart = { x: e.clientX, y: e.clientY };
+        }
+        function onPointerUp() {
+          swipeStart = null;
+        }
+        function onKeyDown(e) {
+          const map = { ArrowRight: 0, KeyD: 0, ArrowLeft: 1, KeyA: 1, ArrowDown: 2, KeyS: 2, ArrowUp: 3, KeyW: 3 };
+          if (!(e.code in map)) return;
+          e.preventDefault();
+          setDir(map[e.code]);
+        }
+
+        canvas.addEventListener("pointerdown", onPointerDown);
+        canvas.addEventListener("pointermove", onPointerMove);
+        canvas.addEventListener("pointerup", onPointerUp);
+        canvas.addEventListener("pointercancel", onPointerUp);
+        container.querySelectorAll(".pi-dpad").forEach((btn) => {
+          btn.addEventListener("pointerdown", (ev) => {
+            ev.preventDefault();
+            setDir(parseInt(btn.getAttribute("data-dir"), 10));
+          });
+        });
+        window.addEventListener("keydown", onKeyDown);
+
+        resetWorld();
+        showStartOverlay();
+        animId = requestAnimationFrame(loop);
+
+        state.cleanupFn = () => {
+          wonTriggered = true;
+          phase = "closed";
+          if (animId) cancelAnimationFrame(animId);
+          window.removeEventListener("keydown", onKeyDown);
         };
       }
 
