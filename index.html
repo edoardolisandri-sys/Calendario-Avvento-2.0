@@ -8986,9 +8986,9 @@
         mark("f-pad"); pad(c); block(c + 4, 2, 3, 1); spikes_row(c + 3, 6); c += 18;
         mark("ship2"); portal(c, "ship"); c += 8;
         const gate = (gx, hangH, blockH) => { hang(gx, hangH, 2); block(gx, 0, 2, blockH); };
-        gate(c + 4, 3, 3); gate(c + 14, 2, 4); gate(c + 24, 4, 2); gate(c + 34, 3, 3);
-        gate(c + 44, 5, 1); gate(c + 54, 2, 4); gate(c + 64, 3, 3);
-        c += 76;
+        gate(c + 4, 3, 2); gate(c + 15, 2, 3); gate(c + 26, 3, 2); gate(c + 37, 1, 4);
+        gate(c + 48, 3, 2); gate(c + 59, 2, 3);
+        c += 70;
         mark("cube2"); portal(c, "cube"); c += 17;
         mark("f-end"); spike(c); c += 9; spike(c); c += 9; spikes_row(c, 2); c += 10; spikes_row(c, 3); c += 14;
         const end = c + 14;
