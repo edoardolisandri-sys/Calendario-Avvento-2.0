@@ -9211,7 +9211,7 @@
         const SUB = 1 / 240;
 
         container.innerHTML = `
-          <div class="w-full max-w-lg flex flex-col gap-2">
+          <div id="gd-root" class="w-full max-w-lg flex flex-col gap-2 select-none" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;">
             <div class="border-2 border-zinc-900 rounded-xl bg-amber-50 px-3 py-2">
               <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-zinc-900 mb-1">
                 <span>🟦 Tentativo <span id="gd-att">1</span></span>
@@ -9224,10 +9224,10 @@
             </div>
             <div class="relative w-full" style="max-width:${VW + 40}px;">
               <canvas id="gd-canvas" width="${VW * 2}" height="${VH * 2}"
-                style="width:100%;height:auto;aspect-ratio:${VW}/${VH};touch-action:none;display:block;border:2.5px solid #18181b;border-radius:8px;background:#1e1b4b;box-shadow:3px 4px 0 #18181b;cursor:pointer;"></canvas>
+                style="width:100%;height:auto;aspect-ratio:${VW}/${VH};touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:block;border:2.5px solid #18181b;border-radius:8px;background:#1e1b4b;box-shadow:3px 4px 0 #18181b;cursor:pointer;"></canvas>
               <div id="gd-overlay" class="absolute inset-0 hidden flex-col items-center justify-center gap-3 text-center p-5 rounded-lg" style="background:rgba(15,10,40,0.88);color:#fff;"></div>
             </div>
-            <button type="button" id="gd-jump-btn" class="sketch-btn sketch-btn-gold py-3 text-base font-bold select-none" style="touch-action:none;">⬆ TIENI PREMUTO PER SALTARE</button>
+            <button type="button" id="gd-jump-btn" class="sketch-btn sketch-btn-gold py-3 text-base font-bold select-none" style="touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;">⬆ TIENI PREMUTO PER SALTARE</button>
             <p class="text-xs text-zinc-600 text-center">Tocca/tieni premuto lo schermo (o spazio) per saltare. Evita gli spuntoni, usa pad gialli e cerchi (tocca mentre li attraversi) e nei portali rosa vola con l'astronave: tieni premuto per salire, rilascia per scendere.</p>
           </div>
         `;
@@ -9728,6 +9728,19 @@
           if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") release();
         }
 
+        const rootEl = container.querySelector("#gd-root") || container;
+        const blockEvt = (ev) => ev.preventDefault();
+        rootEl.addEventListener("contextmenu", blockEvt);
+        rootEl.addEventListener("selectstart", blockEvt);
+        rootEl.addEventListener("dragstart", blockEvt);
+        rootEl.addEventListener("gesturestart", blockEvt);
+        [canvas, jumpBtn].forEach((el) => {
+          el.addEventListener("touchstart", blockEvt, { passive: false });
+          el.addEventListener("touchmove", blockEvt, { passive: false });
+          el.addEventListener("touchend", blockEvt, { passive: false });
+        });
+        window.addEventListener("blur", release);
+
         canvas.addEventListener("pointerdown", onPointerDown);
         canvas.addEventListener("pointerup", onPointerUp);
         canvas.addEventListener("pointercancel", onPointerUp);
@@ -9766,6 +9779,7 @@
           if (animId) cancelAnimationFrame(animId);
           window.removeEventListener("keydown", onKeyDown);
           window.removeEventListener("keyup", onKeyUp);
+          window.removeEventListener("blur", release);
           music.close();
         };
       }
