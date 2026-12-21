@@ -889,6 +889,11 @@
           return;
         }
 
+        if (dayNum === 21) {
+          startChristmasQuizGame(body, dayNum);
+          return;
+        }
+
         startPlaceholderGame(body, dayNum, cfg);
       }
 
@@ -11229,6 +11234,344 @@
           renderer.dispose();
           if (renderer.forceContextLoss) renderer.forceContextLoss();
           if (cv.parentNode) cv.parentNode.removeChild(cv);
+        };
+      }
+
+      // ===== Gioco del 21 Dicembre: Quiz di Natale (100 domande + risultati) =====
+      const QUIZ_CATS = {"tec": ["Tecnologia", "💻"], "gam": ["Videogiochi", "🎮"], "mod": ["Moda e abbigliamento", "👕"], "bel": ["Bellezza e skincare", "💄"], "lib": ["Libri e fumetti", "📚"], "mus": ["Musica", "🎧"], "food": ["Cibo e cucina", "🍫"], "spo": ["Sport e outdoor", "⚽"], "casa": ["Casa e comfort", "🏠"], "esp": ["Esperienze e viaggi", "✈️"], "cre": ["Creatività e hobby", "🎨"], "acc": ["Gioielli e accessori", "💍"], "cute": ["Peluche e collezionismo", "🧸"], "ben": ["Relax e benessere", "🧖"], "gio": ["Film, serie e giochi da tavolo", "🎲"]};
+      const QUIZ_Q = [["c", "Il tuo sabato ideale?", [["Maratona di serie sul divano", "gio"], ["Shopping con gli amici", "mod"], ["Gita all'aria aperta", "spo"], ["Sessione di videogiochi", "gam"]]], ["r", "Cuffie wireless con cancellazione del rumore", "mus"], ["c", "Quale app apri più spesso?", [["Musica e podcast", "mus"], ["Giochi", "gam"], ["Social e foto", "tec"], ["Ricette e cucina", "food"]]], ["r", "Uno smartwatch", "tec"], ["c", "Ti regalano 200€: cosa fai?", [["Parto per una gita", "esp"], ["Mi compro dei vestiti", "mod"], ["Prendo un gadget tech", "tec"], ["Faccio il pieno di libri", "lib"]]], ["m", "Preferisci un regalo…", ["Pratico e utile", "Bello e che sorprende", "Fatto a mano o personalizzato", "Un'esperienza da vivere"]], ["c", "Quale posto vorresti visitare?", [["Una città d'arte", "esp"], ["Un rifugio in montagna", "spo"], ["Una spa di lusso", "ben"], ["Un parco divertimenti", "gio"]]], ["r", "Una console o un gioco nuovo", "gam"], ["c", "Come ti rilassi dopo una giornata pesante?", [["Bagno caldo con candele", "ben"], ["Musica nelle cuffie", "mus"], ["Un buon libro", "lib"], ["Cucino qualcosa di buono", "food"]]], ["r", "Una felpa oversize di un marchio che ami", "mod"], ["c", "Quale di questi regali preferiresti?", [["Un profumo", "bel"], ["Un orologio", "acc"], ["Una felpa comoda", "mod"], ["Una coperta morbidissima", "casa"]]], ["r", "Un profumo", "bel"], ["c", "Il tuo angolo preferito di casa?", [["La postazione gaming", "gam"], ["Il divano con le coperte", "casa"], ["La cucina", "food"], ["Il letto con i libri", "lib"]]], ["r", "Un kit skincare completo", "bel"], ["c", "Quale hobby proveresti?", [["Disegno e pittura", "cre"], ["Fotografia", "tec"], ["Suonare uno strumento", "mus"], ["Corsa o palestra", "spo"]]], ["m", "Quanto dovrebbe essere importante il regalo?", ["Un piccolo pensiero", "Una via di mezzo", "Un regalo importante", "Il pensiero conta più del prezzo"]], ["c", "Che serata scegli?", [["Cena fuori", "food"], ["Cinema", "gio"], ["Concerto", "mus"], ["Parco divertimenti notturno", "esp"]]], ["r", "Un libro di una saga fantasy", "lib"], ["c", "Quale regalo ti rende più felice?", [["Uno super utile", "tec"], ["Uno bello da vedere", "casa"], ["Un'esperienza da vivere", "esp"], ["Qualcosa di dolce", "food"]]], ["r", "Una serie di fumetti o manga", "lib"], ["c", "Per il tuo compleanno vorresti…", [["Un weekend fuori", "esp"], ["Una torta enorme", "food"], ["Un regalo grosso", "tec"], ["Una festa a tema", "cute"]]], ["r", "Un biglietto per un concerto", "mus"], ["c", "Quale intrattenimento preferisci?", [["Film e serie", "gio"], ["Videogiochi", "gam"], ["Libri e fumetti", "lib"], ["Musica", "mus"]]], ["r", "Un cesto di cioccolatini e dolcetti", "food"], ["c", "In una giornata libera preferisci…", [["Provare una nuova ricetta", "food"], ["Uscire in bici o a camminare", "spo"], ["Decorare la camera", "casa"], ["Fare un progetto creativo", "cre"]]], ["m", "Di che colore vorresti il regalo?", ["Rosso", "Blu", "Verde", "Nero", "Rosa o viola", "Giallo o arancione"]], ["c", "Cosa non lasci mai a casa?", [["Le cuffie", "mus"], ["Il powerbank o lo smartwatch", "tec"], ["Un anello o una collana", "acc"], ["La borraccia", "spo"]]], ["r", "Un corso di cucina", "food"], ["c", "Come sistemeresti la tua camera?", [["Luci LED e poster", "casa"], ["Postazione gaming", "gam"], ["Libreria piena", "lib"], ["Specchiera e skincare", "bel"]]], ["r", "Un paio di sneakers alla moda", "mod"], ["c", "Cosa ti piacerebbe collezionare?", [["Peluche e figure", "cute"], ["Libri e fumetti", "lib"], ["Vinili e musica", "mus"], ["Sneakers e vestiti", "mod"]]], ["r", "Uno zaino tecnico per viaggiare", "spo"], ["c", "Regalo per una giornata speciale:", [["Un massaggio", "ben"], ["Biglietti per un concerto", "mus"], ["Una cena stellata", "food"], ["Una giornata ai giochi", "esp"]]], ["r", "Un abbonamento in palestra o piscina", "spo"], ["c", "Preferisci una serata…", [["In pigiama sotto la coperta", "casa"], ["In giro per locali", "esp"], ["A cucinare con gli amici", "food"], ["A giocare online", "gam"]]], ["m", "Quando preferisci scartare i regali?", ["La mattina di Natale", "La sera della Vigilia", "A mezzanotte", "Il giorno dopo, con calma"]], ["c", "Quale stile ti rappresenta?", [["Sportivo", "spo"], ["Elegante", "acc"], ["Streetwear", "mod"], ["Comodo da divano", "casa"]]], ["r", "Una candela profumata e una coperta morbida", "casa"], ["c", "Per studiare o lavorare ti servirebbero…", [["Cuffie con cancellazione", "mus"], ["Tastiera e mouse nuovi", "tec"], ["Quaderni e penne belle", "cre"], ["Una lampada carina", "casa"]]], ["r", "Luci LED e poster per la camera", "casa"], ["c", "In gita con gli amici porti…", [["Una cassa bluetooth", "mus"], ["Giochi da tavolo", "gio"], ["Snack e panini", "food"], ["Una fotocamera", "tec"]]], ["r", "Un weekend in una città nuova", "esp"], ["c", "Un regalo per te: scegli!", [["Un videogioco", "gam"], ["Un libro", "lib"], ["Una crema o un profumo", "bel"], ["Una giacca", "mod"]]], ["r", "Una giornata alle terme", "ben"], ["c", "Cosa metti nel carrello?", [["Una borsa o uno zaino stiloso", "acc"], ["Uno smartwatch", "tec"], ["Un kit di makeup o skincare", "bel"], ["Un kit creativo", "cre"]]], ["m", "Preferisci ricevere…", ["Una sola cosa grande", "Tanti piccoli pacchetti", "Un pacco misto", "Una sorpresa totale"]], ["c", "Dove spenderesti un buono regalo?", [["Negozio di videogiochi", "gam"], ["Libreria", "lib"], ["Negozio di vestiti", "mod"], ["Negozio di elettronica", "tec"]]], ["r", "Un kit di pittura o disegno", "cre"], ["c", "La cosa che ami di più del Natale?", [["Il cibo", "food"], ["Le luci e le decorazioni", "casa"], ["I film natalizi", "gio"], ["La musica", "mus"]]], ["r", "Un set di mattoncini da costruire", "cre"], ["c", "Un weekend perfetto?", [["In montagna sulla neve", "spo"], ["In una città nuova", "esp"], ["In spa", "ben"], ["Maratona di giochi", "gam"]]], ["r", "Una collana o un braccialetto", "acc"], ["c", "Scegli un regalo morbido o dolce:", [["Un peluche enorme", "cute"], ["Un gadget tech", "tec"], ["Cioccolatini artigianali", "food"], ["Una candela profumata", "ben"]]], ["r", "Un orologio elegante", "acc"], ["c", "Preferisci un regalo da…", [["Indossare", "mod"], ["Usare", "tec"], ["Mangiare", "food"], ["Vivere (un'esperienza)", "esp"]]], ["m", "Quanto ti piace ricevere vestiti?", ["Tantissimo", "Dipende da cosa", "Preferisco altro"]], ["c", "Quale stanza miglioreresti?", [["Il bagno", "ben"], ["La camera", "casa"], ["La cucina", "food"], ["Lo studio o la gaming room", "gam"]]], ["r", "Un peluche gigante", "cute"], ["c", "In vacanza non può mancare…", [["Un buon libro", "lib"], ["Una action cam", "tec"], ["Scarpe da trekking", "spo"], ["Un outfit alla moda", "mod"]]], ["r", "Una scatola misteriosa di gadget a sorpresa", "cute"], ["c", "Attività di gruppo preferita?", [["Escape room", "esp"], ["Karaoke", "mus"], ["Cucinare insieme", "food"], ["Torneo di videogiochi", "gam"]]], ["r", "Un gioco da tavolo per le serate con gli amici", "gio"], ["c", "Un gadget da scrivania:", [["Lampada LED", "casa"], ["Mousepad XXL", "gam"], ["Supporto per il telefono", "tec"], ["Cancelleria carina", "cre"]]], ["r", "Un abbonamento allo streaming di film e serie", "gio"], ["c", "Una giornata libera: dove vai?", [["Alle terme", "ben"], ["In palestra", "spo"], ["Al centro commerciale", "mod"], ["In sala giochi", "gam"]]], ["m", "Un regalo è più bello se è…", ["Solo per me", "Da condividere con qualcuno", "Per tutta la famiglia"]], ["c", "Se aprissi un pacco e fosse un gioco…", [["Un videogioco", "gam"], ["Un gioco da tavolo", "gio"], ["Carte collezionabili", "cute"], ["Un set di mattoncini", "cre"]]], ["r", "Una fotocamera istantanea", "tec"], ["c", "Il tuo outfit del cuore?", [["Felpone oversize", "mod"], ["Tuta sportiva", "spo"], ["Vestito elegante", "acc"], ["Pigiama morbidissimo", "casa"]]], ["r", "Un tablet per disegnare o guardare serie", "tec"], ["c", "Cosa ti piace creare?", [["Disegni", "cre"], ["Playlist", "mus"], ["Piatti e dolci", "food"], ["Foto e video", "tec"]]], ["r", "Tastiera e mouse da gaming", "gam"], ["c", "Se vincessi un viaggio, dove andresti?", [["Giappone", "esp"], ["New York", "esp"], ["Isole tropicali (relax)", "ben"], ["Trekking in alta quota", "spo"]]], ["r", "Una carta regalo per giochi o per la console", "gam"], ["c", "Quale regalo natalizio scegli?", [["Calza piena di dolci", "food"], ["Albero con tante luci", "casa"], ["Maglione natalizio", "mod"], ["Calendario dell'avvento di trucchi", "bel"]]], ["m", "Lettera a Babbo Natale: quanto sei stata/o buona/o?", ["Un angelo 😇", "Così così 😅", "Un po' birbante 😈"]], ["c", "Il tuo sogno tech?", [["Un tablet", "tec"], ["Una console nuova", "gam"], ["Cuffie top di gamma", "mus"], ["Un proiettore per i film in camera", "gio"]]], ["r", "Una palette o un set di makeup", "bel"], ["c", "In vacanza preferisci…", [["Il mare", "ben"], ["La montagna", "spo"], ["Le città", "esp"], ["Stare a casa a leggere", "lib"]]], ["r", "Una borsa o un portafoglio di stile", "acc"], ["c", "Un'esperienza che ti incuriosisce:", [["Volo in mongolfiera", "esp"], ["Corso di cucina", "food"], ["Corso di fotografia", "tec"], ["Lezione di strumento", "mus"]]], ["r", "Un vinile e un giradischi", "mus"], ["c", "Con il tempo libero preferisci…", [["Fare sport", "spo"], ["Creare e costruire", "cre"], ["Guardare serie", "gio"], ["Leggere", "lib"]]], ["r", "Un set per una merenda perfetta", "food"], ["c", "Il tuo stile di arredo?", [["Minimal e bianco", "casa"], ["Colorato e pop", "cute"], ["Luci neon da gamer", "gam"], ["Pieno di piante", "ben"]]], ["m", "Il regalo che vuoi evitare assolutamente?", ["I calzini 🧦", "Roba per la casa", "Cose per studiare", "Un profumo sbagliato"]], ["c", "Quale abbonamento vorresti?", [["Streaming di film e serie", "gio"], ["Palestra o piscina", "spo"], ["Musica senza pubblicità", "mus"], ["Box mensile di prodotti beauty", "bel"]]], ["r", "Una pianta e un vaso carino", "casa"], ["c", "Quale zaino sceglieresti?", [["Zaino tecnico da trekking", "spo"], ["Borsa elegante", "acc"], ["Marsupio streetwear", "mod"], ["Zaino pieno di spille e gadget", "cute"]]], ["r", "Biglietti per un parco divertimenti", "esp"], ["c", "Un mobile dei sogni:", [["Poltrona gaming", "gam"], ["Amaca o poltrona morbida", "casa"], ["Specchio con le luci", "bel"], ["Libreria enorme", "lib"]]], ["r", "Un massaggio rilassante", "ben"], ["c", "Che tipo di sorpresa ti emoziona?", [["Biglietti per un evento", "esp"], ["Una scatola misteriosa", "cute"], ["Una cena fuori", "food"], ["Un regalo personalizzato", "acc"]]], ["r", "Scarpe da corsa o da trekking", "spo"], ["c", "A cosa dai più importanza in un regalo?", [["Il comfort", "casa"], ["Lo stile", "mod"], ["La tecnologia", "tec"], ["Il divertimento", "gio"]]], ["m", "La tua tradizione di Natale preferita?", ["Albero e decorazioni", "Il cenone", "Giochi di società", "Film sul divano"]], ["c", "Cosa ti piacerebbe imparare?", [["Cucina avanzata", "food"], ["Programmare o creare giochi", "tec"], ["Ballare", "spo"], ["Suonare", "mus"]]], ["r", "Un puzzle da 1000 pezzi", "gio"], ["c", "Una festa a cui andresti volentieri:", [["Serata cinema all'aperto", "gio"], ["Torneo di videogiochi", "gam"], ["Cena con degustazione", "food"], ["Festival musicale", "mus"]]], ["r", "Una figure o un oggetto da collezione dei tuoi personaggi preferiti", "cute"]];
+
+      function startChristmasQuizGame(container, dayNum) {
+        const TOTAL = QUIZ_Q.length;
+        const SAVE_KEY = "calendario_avvento_cristo_quiz_v1";
+        const ADVANCE_MS = 260;
+        const RATE_LABELS = ["🙅 No, grazie", "🙂 Carino", "😍 Lo vorrei", "🤩 Lo adoro!"];
+
+        let answers = new Array(TOTAL).fill(null);
+        try {
+          const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+          if (Array.isArray(raw) && raw.length === TOTAL) answers = raw;
+        } catch (e) {
+          // ignora
+        }
+        function save() {
+          try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify(answers));
+          } catch (e) {
+            // ignora
+          }
+        }
+        function firstUnanswered() {
+          const i = answers.findIndex((a) => a === null);
+          return i === -1 ? TOTAL : i;
+        }
+        function answeredCount() {
+          return answers.filter((a) => a !== null).length;
+        }
+
+        let idx = firstUnanswered();
+        let screen = answeredCount() === 0 ? "start" : idx >= TOTAL ? "done" : "q";
+        let advanceTimer = null;
+        let closed = false;
+        let wonTriggered = false;
+
+        function esc(t) {
+          return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        // ---------- risultati ----------
+        function computeResults() {
+          const earned = {};
+          const poss = {};
+          Object.keys(QUIZ_CATS).forEach((k) => { earned[k] = 0; poss[k] = 0; });
+          const adore = [];
+          const vorrei = [];
+          const gusti = [];
+          QUIZ_Q.forEach((q, i) => {
+            const a = answers[i];
+            if (a === null) return;
+            if (q[0] === "c") {
+              const cats = {};
+              q[2].forEach((o) => { cats[o[1]] = true; });
+              Object.keys(cats).forEach((c) => { poss[c] += 2; });
+              earned[q[2][a][1]] += 2;
+            } else if (q[0] === "r") {
+              poss[q[2]] += 3;
+              earned[q[2]] += a;
+              if (a === 3) adore.push({ text: q[1], cat: q[2] });
+              else if (a === 2) vorrei.push({ text: q[1], cat: q[2] });
+            } else {
+              gusti.push({ q: q[1], a: q[2][a] });
+            }
+          });
+          const cats = Object.keys(QUIZ_CATS).map((k) => ({
+            key: k,
+            name: QUIZ_CATS[k][0],
+            emoji: QUIZ_CATS[k][1],
+            earned: earned[k],
+            pct: poss[k] > 0 ? Math.round((earned[k] / poss[k]) * 100) : 0
+          }));
+          cats.sort((x, y) => y.pct - x.pct || y.earned - x.earned);
+          return { cats, adore, vorrei, gusti };
+        }
+
+        function resultsText() {
+          const r = computeResults();
+          const lines = [];
+          lines.push("🎄 RISULTATI DEL QUIZ DI NATALE 🎄");
+          lines.push("");
+          lines.push("⭐ Le categorie che preferisco:");
+          r.cats.slice(0, 5).forEach((c, i) => lines.push(`${i + 1}. ${c.emoji} ${c.name} (${c.pct}%)`));
+          if (r.adore.length) {
+            lines.push("");
+            lines.push("🤩 Regali che adoro:");
+            r.adore.forEach((x) => lines.push(`• ${x.text}`));
+          }
+          if (r.vorrei.length) {
+            lines.push("");
+            lines.push("😍 Regali che vorrei:");
+            r.vorrei.forEach((x) => lines.push(`• ${x.text}`));
+          }
+          if (r.gusti.length) {
+            lines.push("");
+            lines.push("🎁 I miei gusti:");
+            r.gusti.forEach((x) => lines.push(`• ${x.q} ${x.a}`));
+          }
+          return lines.join("\n");
+        }
+
+        // ---------- schermate ----------
+        function render() {
+          if (closed) return;
+          if (screen === "start") renderStart();
+          else if (screen === "q") renderQuestion();
+          else if (screen === "done") renderDone();
+          else renderResults();
+        }
+
+        function wrap(inner) {
+          container.innerHTML = `<div class="w-full max-w-lg flex flex-col gap-3">${inner}</div>`;
+        }
+
+        function renderStart() {
+          wrap(`
+            <div class="border-2 border-zinc-900 rounded-xl bg-amber-50 p-4 text-center flex flex-col items-center gap-3">
+              <div class="text-4xl">🎄🎁</div>
+              <div class="handwritten-title text-2xl font-bold text-rose-800">Il Quiz di Natale</div>
+              <p class="text-sm text-zinc-800">Rispondi a <b>${TOTAL} domande</b> per scoprire che cosa desideri di più sotto l'albero. Non ci sono risposte giuste o sbagliate: scegli quello che ti piace davvero!</p>
+              <p class="text-xs text-zinc-600">Puoi fermarti quando vuoi: le risposte restano salvate.</p>
+              <button type="button" data-act="start" class="sketch-btn sketch-btn-gold px-6 py-2.5 text-base font-bold">▶ Inizia il quiz</button>
+            </div>
+          `);
+        }
+
+        function renderQuestion() {
+          const q = QUIZ_Q[idx];
+          const a = answers[idx];
+          let body = "";
+          let title = "";
+          if (q[0] === "c") {
+            title = q[1];
+            body = `<div class="flex flex-col gap-2">${q[2]
+              .map((o, i) => `<button type="button" data-act="ans" data-v="${i}" class="sketch-btn ${a === i ? "sketch-btn-gold" : ""} px-3 py-3 text-sm sm:text-base font-bold text-left w-full">${esc(o[0])}</button>`)
+              .join("")}</div>`;
+          } else if (q[0] === "r") {
+            title = "Ti piacerebbe ricevere in regalo…";
+            body = `
+              <div class="border-2 border-zinc-900 rounded-xl bg-white px-4 py-5 text-center text-base sm:text-lg font-bold text-zinc-900">🎁 ${esc(q[1])}</div>
+              <div class="grid grid-cols-2 gap-2">${RATE_LABELS
+                .map((l, i) => `<button type="button" data-act="ans" data-v="${i}" class="sketch-btn ${a === i ? "sketch-btn-gold" : ""} px-2 py-3 text-sm font-bold">${l}</button>`)
+                .join("")}</div>`;
+          } else {
+            title = q[1];
+            body = `<div class="flex flex-col gap-2">${q[2]
+              .map((o, i) => `<button type="button" data-act="ans" data-v="${i}" class="sketch-btn ${a === i ? "sketch-btn-gold" : ""} px-3 py-3 text-sm sm:text-base font-bold text-left w-full">${esc(o)}</button>`)
+              .join("")}</div>`;
+          }
+          wrap(`
+            <div class="border-2 border-zinc-900 rounded-xl bg-amber-50 px-3 py-2">
+              <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-zinc-900 mb-1">
+                <span>Domanda ${idx + 1} / ${TOTAL}</span>
+                <span class="text-rose-800">${Math.round((idx / TOTAL) * 100)}%</span>
+              </div>
+              <div class="w-full h-3 bg-white border-2 border-zinc-900 rounded-full overflow-hidden">
+                <div class="h-full bg-rose-500" style="width:${(idx / TOTAL) * 100}%"></div>
+              </div>
+            </div>
+            <div class="text-base sm:text-lg font-bold text-zinc-900 text-center px-1">${esc(title)}</div>
+            ${body}
+            <div class="flex items-center justify-between">
+              <button type="button" data-act="back" class="sketch-btn px-3 py-1.5 text-xs font-bold ${idx === 0 ? "opacity-40" : ""}">← Indietro</button>
+              <button type="button" data-act="skip" class="text-xs font-bold text-zinc-500 underline ${a === null ? "hidden" : ""}">Avanti →</button>
+            </div>
+          `);
+        }
+
+        function renderDone() {
+          wrap(`
+            <div class="border-2 border-zinc-900 rounded-xl bg-amber-50 p-5 text-center flex flex-col items-center gap-3">
+              <div class="text-5xl">🎉</div>
+              <div class="handwritten-title text-2xl font-bold text-emerald-800">Quiz completato!</div>
+              <p class="text-sm text-zinc-800">Hai risposto a tutte e ${TOTAL} le domande. Il tuo Babbo Natale ringrazia! 🎅</p>
+              <button type="button" data-act="results" class="sketch-btn sketch-btn-gold px-6 py-3 text-base font-bold">📊 Vedi i risultati</button>
+              <button type="button" data-act="back" class="text-xs font-bold text-zinc-500 underline">← Rivedi l'ultima risposta</button>
+            </div>
+          `);
+        }
+
+        function renderResults() {
+          const r = computeResults();
+          const top = r.cats.slice(0, 3);
+          const medals = ["🥇", "🥈", "🥉"];
+          const bars = r.cats
+            .map((c, i) => `
+              <div class="mb-1.5">
+                <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-zinc-900">
+                  <span>${i < 3 ? medals[i] + " " : ""}${c.emoji} ${esc(c.name)}</span><span>${c.pct}%</span>
+                </div>
+                <div class="w-full h-2.5 bg-white border-2 border-zinc-900 rounded-full overflow-hidden">
+                  <div class="h-full ${i < 3 ? "bg-rose-500" : "bg-amber-400"}" style="width:${c.pct}%"></div>
+                </div>
+              </div>`)
+            .join("");
+          const list = (arr) => arr.map((x) => `<li>${esc(x.text)}</li>`).join("");
+          wrap(`
+            <div class="border-2 border-zinc-900 rounded-xl bg-amber-50 p-3 sm:p-4">
+              <div class="handwritten-title text-xl font-bold text-rose-800 text-center mb-1">🎄 I risultati del quiz</div>
+              <p class="text-xs sm:text-sm text-center text-zinc-800 mb-3">Sotto l'albero vorresti soprattutto: <b>${top.map((c) => c.emoji + " " + esc(c.name)).join(", ")}</b></p>
+              ${bars}
+            </div>
+            ${r.adore.length ? `<div class="border-2 border-zinc-900 rounded-xl bg-white p-3"><div class="text-sm font-bold text-rose-800 mb-1">🤩 Regali che adori</div><ul class="list-disc pl-5 text-xs sm:text-sm text-zinc-800 flex flex-col gap-0.5">${list(r.adore)}</ul></div>` : ""}
+            ${r.vorrei.length ? `<div class="border-2 border-zinc-900 rounded-xl bg-white p-3"><div class="text-sm font-bold text-amber-800 mb-1">😍 Regali che vorresti</div><ul class="list-disc pl-5 text-xs sm:text-sm text-zinc-800 flex flex-col gap-0.5">${list(r.vorrei)}</ul></div>` : ""}
+            ${r.gusti.length ? `<div class="border-2 border-zinc-900 rounded-xl bg-white p-3"><div class="text-sm font-bold text-sky-800 mb-1">🎁 I tuoi gusti</div><ul class="list-disc pl-5 text-xs sm:text-sm text-zinc-800 flex flex-col gap-0.5">${r.gusti.map((x) => `<li>${esc(x.q)} <b>${esc(x.a)}</b></li>`).join("")}</ul></div>` : ""}
+            <div class="flex flex-col gap-2">
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-act="copy" class="sketch-btn px-3 py-2.5 text-sm font-bold">📋 Copia</button>
+                <button type="button" data-act="share" class="sketch-btn px-3 py-2.5 text-sm font-bold">📤 Condividi</button>
+              </div>
+              <div id="quiz-status" class="text-xs text-center font-bold text-emerald-800 min-h-[1rem]"></div>
+              <button type="button" data-act="finish" class="sketch-btn sketch-btn-gold px-4 py-3 text-base font-bold">🎄 Concludi e prendi la parola</button>
+              <button type="button" data-act="redo" class="text-xs font-bold text-zinc-500 underline">↺ Rifai il quiz da capo</button>
+            </div>
+          `);
+        }
+
+        function setStatus(text) {
+          const el = container.querySelector("#quiz-status");
+          if (el) el.textContent = text;
+        }
+
+        function fallbackCopy(text) {
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand("copy");
+            document.body.removeChild(ta);
+            return ok;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function copyResults() {
+          const text = resultsText();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(
+              () => setStatus("Risultati copiati! 📋 Incollali in un messaggio."),
+              () => setStatus(fallbackCopy(text) ? "Risultati copiati! 📋 Incollali in un messaggio." : "Non riesco a copiare: fai uno screenshot dei risultati 📸")
+            );
+          } else {
+            setStatus(fallbackCopy(text) ? "Risultati copiati! 📋 Incollali in un messaggio." : "Non riesco a copiare: fai uno screenshot dei risultati 📸");
+          }
+        }
+
+        function shareResults() {
+          const text = resultsText();
+          if (navigator.share) {
+            navigator.share({ title: "Risultati del quiz di Natale", text }).catch(() => {});
+          } else {
+            copyResults();
+          }
+        }
+
+        function answer(v) {
+          if (screen !== "q" || advanceTimer) return;
+          answers[idx] = v;
+          save();
+          render();
+          advanceTimer = setTimeout(() => {
+            advanceTimer = null;
+            if (closed) return;
+            idx += 1;
+            if (idx >= TOTAL) {
+              const nx = firstUnanswered();
+              if (nx < TOTAL) idx = nx;
+              else screen = "done";
+            }
+            render();
+          }, ADVANCE_MS);
+        }
+
+        function onClick(e) {
+          const btn = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
+          if (!btn || closed) return;
+          const act = btn.getAttribute("data-act");
+          if (act === "start") {
+            screen = "q";
+            idx = 0;
+            render();
+          } else if (act === "ans") {
+            answer(parseInt(btn.getAttribute("data-v"), 10));
+          } else if (act === "back") {
+            if (advanceTimer) { clearTimeout(advanceTimer); advanceTimer = null; }
+            if (screen === "done") {
+              screen = "q";
+              idx = TOTAL - 1;
+            } else if (idx > 0) {
+              idx -= 1;
+            }
+            render();
+          } else if (act === "skip") {
+            if (advanceTimer) { clearTimeout(advanceTimer); advanceTimer = null; }
+            idx += 1;
+            if (idx >= TOTAL) {
+              const nx = firstUnanswered();
+              if (nx < TOTAL) idx = nx;
+              else screen = "done";
+            }
+            render();
+          } else if (act === "results") {
+            screen = "results";
+            render();
+          } else if (act === "copy") {
+            copyResults();
+          } else if (act === "share") {
+            shareResults();
+          } else if (act === "redo") {
+            if (window.confirm && !window.confirm("Vuoi cancellare le risposte e ricominciare il quiz?")) return;
+            answers = new Array(TOTAL).fill(null);
+            save();
+            idx = 0;
+            screen = "start";
+            render();
+          } else if (act === "finish") {
+            if (wonTriggered) return;
+            wonTriggered = true;
+            markDayWon(dayNum);
+          }
+        }
+
+        container.addEventListener("click", onClick);
+        render();
+
+        state.cleanupFn = () => {
+          closed = true;
+          if (advanceTimer) clearTimeout(advanceTimer);
+          container.removeEventListener("click", onClick);
         };
       }
 
