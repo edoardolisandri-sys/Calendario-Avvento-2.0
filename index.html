@@ -894,6 +894,11 @@
           return;
         }
 
+        if (dayNum === 22) {
+          startGta22Game(body, dayNum);
+          return;
+        }
+
         startPlaceholderGame(body, dayNum, cfg);
       }
 
@@ -11573,6 +11578,154 @@
           if (advanceTimer) clearTimeout(advanceTimer);
           container.removeEventListener("click", onClick);
         };
+      }
+
+      // ===== Gioco del 22 Dicembre: Colpo d'Inverno (3 enigmi, tutto con prefisso gta22-) =====
+      const GTA22_PREMIO = ""; // facoltativo: codice o link premio mostrato alla vittoria
+
+      function startGta22Game(container, dayNum) {
+        const KEY = "gta22_progress";
+        const LETTERS = ["G", "T", "A"];
+        const PUZZLES = [
+          {
+            title: "Missione 1 · Il testimone silenzioso",
+            text: "Arrivo dal cielo senza fare rumore, copro strade e tetti e tengo il segno di ogni fuga. Basta un po' di sole per farmi sparire. Che cosa sono?",
+            hint: "In inverno ci si fanno anche i pupazzi.",
+            hash: "3e7e3809"
+          },
+          {
+            title: "Missione 2 · Il messaggio in codice",
+            text: "Il contatto ti lascia un biglietto sul mezzo per la fuga: VOLWWD. La chiave è il numero di giorni che separano il 22 dicembre da Natale.",
+            hint: "Sposta ogni lettera indietro nell'alfabeto di quel numero di posti.",
+            hash: "4ea6ddc0"
+          },
+          {
+            title: "Missione 3 · La destinazione",
+            text: "Lasciata la neve, la banda punta al caldo: la grande città di GTA V dove si muovono Michael, Franklin e Trevor. Come si chiama?",
+            hint: "È la versione del gioco di Los Angeles. Due parole.",
+            hash: "c3903d75"
+          }
+        ];
+
+        function hash(s) {
+          const t = "gta22:" + s;
+          let h = 0x811c9dc5;
+          for (let i = 0; i < t.length; i++) {
+            h ^= t.charCodeAt(i);
+            h = Math.imul(h, 0x01000193) >>> 0;
+          }
+          return h.toString(16).padStart(8, "0");
+        }
+        const normalize = (s) => s.normalize("NFD").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+        let solved = 0;
+        try {
+          const raw = JSON.parse(localStorage.getItem(KEY) || "null");
+          if (raw && Number.isInteger(raw.solved)) solved = Math.max(0, Math.min(3, raw.solved));
+        } catch (e) { /* ignora */ }
+        const save = () => {
+          try { localStorage.setItem(KEY, JSON.stringify({ solved })); } catch (e) { /* ignora */ }
+        };
+
+        const flakes = Array.from({ length: 16 }, (_, i) =>
+          `<span class="gta22-flake" style="left:${(i * 6.3 + 2) % 98}%;animation-delay:-${(i * 0.73) % 6}s;animation-duration:${5 + (i % 4)}s">❄</span>`
+        ).join("");
+
+        container.innerHTML = `
+          <style>
+            .gta22-root{width:100%;max-width:28rem;position:relative;display:flex;flex-direction:column;gap:12px;color:#18181b}
+            .gta22-head{position:relative;overflow:hidden;border:2.5px solid #18181b;border-radius:12px;background:linear-gradient(#1e1b4b,#312e81);color:#fff;text-align:center;padding:14px 10px;box-shadow:3px 4px 0 #18181b}
+            .gta22-title{font-size:1.35rem;font-weight:800;margin:0 0 8px}
+            .gta22-slots{display:flex;justify-content:center;gap:10px}
+            .gta22-slot{width:48px;height:54px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;border-radius:10px;font-size:1.8rem;font-weight:900;background:rgba(255,255,255,.12)}
+            .gta22-slot.gta22-on{background:#fde047;color:#18181b;border-color:#18181b;animation:gta22-pop .45s ease-out}
+            .gta22-flake{position:absolute;top:-16px;font-size:11px;opacity:.6;pointer-events:none;animation:gta22-fall linear infinite}
+            .gta22-card{border:2.5px solid #18181b;border-radius:12px;background:#fffbeb;padding:14px;display:flex;flex-direction:column;gap:10px}
+            .gta22-card h3{margin:0;font-size:1rem;font-weight:800}
+            .gta22-card p{margin:0;font-size:.95rem;line-height:1.45}
+            .gta22-input{width:100%;box-sizing:border-box;font-size:16px;font-weight:700;padding:10px;border:2px solid #18181b;border-radius:8px;background:#fff;color:#18181b}
+            .gta22-btn{font-weight:800;font-size:.95rem;padding:10px 14px;border:2px solid #18181b;border-radius:10px;background:#fde047;color:#18181b;box-shadow:2px 3px 0 #18181b;cursor:pointer}
+            .gta22-link{background:none;border:0;padding:4px;font-size:.8rem;font-weight:700;text-decoration:underline;color:#52525b;cursor:pointer}
+            .gta22-msg{min-height:1.2em;font-weight:700;color:#be123c;text-align:center}
+            .gta22-shake{animation:gta22-shake .35s}
+            .gta22-word{font-size:3rem;font-weight:900;letter-spacing:.2em;text-align:center}
+            @keyframes gta22-fall{to{transform:translateY(160px) rotate(220deg)}}
+            @keyframes gta22-pop{0%{transform:scale(.4) rotate(-20deg)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+            @keyframes gta22-shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+            @media (prefers-reduced-motion:reduce){.gta22-root *{animation:none!important}.gta22-flake{display:none}}
+          </style>
+          <div class="gta22-root">
+            <div class="gta22-head">${flakes}
+              <div class="gta22-title">❄ Colpo d'Inverno ❄</div>
+              <div class="gta22-slots"></div>
+            </div>
+            <div class="gta22-body"></div>
+            <div style="text-align:center"><button type="button" class="gta22-link gta22-reset">↺ Azzera progressi</button></div>
+          </div>
+        `;
+
+        const slotsEl = container.querySelector(".gta22-slots");
+        const bodyEl = container.querySelector(".gta22-body");
+        let closed = false;
+
+        function render(justSolved) {
+          slotsEl.innerHTML = LETTERS.map((l, i) =>
+            `<div class="gta22-slot ${i < solved ? (i === solved - 1 && justSolved ? "gta22-on" : "gta22-on") : ""}">${i < solved ? l : "?"}</div>`
+          ).join("");
+          if (solved >= 3) {
+            bodyEl.innerHTML = `
+              <div class="gta22-card" style="text-align:center">
+                <h3>🏆 Colpo riuscito!</h3>
+                <div class="gta22-word">GTA</div>
+                <p>Hai completato tutte e tre le missioni.</p>
+                <p class="gta22-premio"></p>
+                <button type="button" class="gta22-btn gta22-finish">Segna la casella come vinta</button>
+              </div>`;
+            if (GTA22_PREMIO) bodyEl.querySelector(".gta22-premio").textContent = "Premio: " + GTA22_PREMIO;
+            bodyEl.querySelector(".gta22-finish").addEventListener("click", () => {
+              if (!closed) markDayWon(dayNum);
+            });
+            return;
+          }
+          const p = PUZZLES[solved];
+          bodyEl.innerHTML = `
+            <form class="gta22-card" autocomplete="off">
+              <h3>${p.title}</h3>
+              <p>${p.text}</p>
+              <input class="gta22-input" type="text" placeholder="La tua risposta" aria-label="La tua risposta" autocapitalize="characters" spellcheck="false">
+              <button type="submit" class="gta22-btn">Conferma</button>
+              <div class="gta22-msg" role="status"></div>
+              <div style="text-align:center"><button type="button" class="gta22-link gta22-hintbtn">💡 Indizio</button></div>
+            </form>`;
+          const form = bodyEl.querySelector("form");
+          const input = form.querySelector("input");
+          const msg = form.querySelector(".gta22-msg");
+          form.querySelector(".gta22-hintbtn").addEventListener("click", () => {
+            msg.textContent = p.hint;
+          });
+          form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            if (hash(normalize(input.value)) === p.hash) {
+              solved += 1;
+              save();
+              render(true);
+            } else {
+              msg.textContent = "Risposta sbagliata, riprova!";
+              form.classList.remove("gta22-shake");
+              void form.offsetWidth;
+              form.classList.add("gta22-shake");
+            }
+          });
+        }
+
+        container.querySelector(".gta22-reset").addEventListener("click", () => {
+          solved = 0;
+          save();
+          render(false);
+        });
+        render(false);
+
+        state.cleanupFn = () => { closed = true; };
       }
 
       // Placeholder per gli altri giorni (12 - 24 Dicembre)
