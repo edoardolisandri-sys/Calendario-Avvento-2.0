@@ -483,7 +483,7 @@
         { day: 21, title: "La Forza dell'Umiltà",        word: "TENNIS" },
         { day: 22, title: "Sorgente di Vita",            word: "GTA" },
         { day: 23, title: "Promessa di Salvezza",        word: "VINO" },
-        { day: 24, title: "La Nascita di Gesù",          word: "ACQUA" }
+        { day: 24, title: "La Nascita di Gesù",          word: "supercalifragilistichespiralidosoo" }
       ];
 
       const DAY_ICONS = ["🎄", "⭐", "🔔", "🕯️", "❄️", "🎁"];
@@ -901,6 +901,11 @@
 
         if (dayNum === 23) {
           startTowerDefenseGame(body, dayNum);
+          return;
+        }
+
+        if (dayNum === 24) {
+          startChristmasRiddleGame(body, dayNum);
           return;
         }
 
@@ -12022,6 +12027,172 @@
         });
         anim = requestAnimationFrame(loop);
         state.cleanupFn = () => { cancelAnimationFrame(anim); clearTimeout(timer); };
+      }
+
+      // Gioco del 24 Dicembre: indovinello e parola segreta
+      function startChristmasRiddleGame(container, dayNum) {
+        container.innerHTML = `
+          <style>
+            .day24-game {
+              --day24-red: #9f242b;
+              --day24-green: #174b3a;
+              --day24-gold: #d6a84f;
+              position: relative;
+              isolation: isolate;
+              overflow: hidden;
+              width: 100%;
+              max-width: 470px;
+              margin: 0 auto;
+              padding: 1.25rem 1rem 1.4rem;
+              border: 1px solid rgba(214,168,79,.65);
+              border-radius: 24px;
+              background:
+                radial-gradient(circle at 8% 7%, rgba(255,255,255,.95), transparent 25%),
+                radial-gradient(circle at 95% 92%, rgba(214,168,79,.18), transparent 30%),
+                linear-gradient(145deg, #fffdf7 0%, #fff8e9 55%, #f8efe0 100%);
+              box-shadow: 0 16px 38px rgba(58,35,20,.14), inset 0 0 0 5px rgba(255,255,255,.65);
+              color: #292524;
+            }
+            .day24-game:before, .day24-game:after {
+              content: "✦";
+              position: absolute;
+              z-index: -1;
+              color: rgba(159,36,43,.12);
+              font-size: 5rem;
+              line-height: 1;
+              pointer-events: none;
+            }
+            .day24-game:before { top: 12px; left: 12px; transform: rotate(-15deg); }
+            .day24-game:after { right: 12px; bottom: 8px; color: rgba(23,75,58,.12); }
+            .day24-game .day24-topline {
+              display: inline-flex; align-items: center; gap: .45rem;
+              padding: .38rem .8rem; border-radius: 999px;
+              border: 1px solid rgba(159,36,43,.2);
+              background: rgba(255,255,255,.78);
+              color: var(--day24-red); font-size: .68rem; font-weight: 800;
+              letter-spacing: .13em; text-transform: uppercase;
+              box-shadow: 0 3px 10px rgba(80,40,20,.05);
+            }
+            .day24-game .day24-heading {
+              margin: .85rem 0 .25rem;
+              color: #183f32; font-family: Georgia, "Times New Roman", serif;
+              font-size: clamp(1.55rem, 6vw, 2rem); font-weight: 800;
+              letter-spacing: -.035em; line-height: 1.12;
+              text-shadow: 0 1px 0 white;
+            }
+            .day24-game .day24-subtitle {
+              margin: 0 auto 1.1rem; max-width: 320px;
+              color: #75695c; font-size: .88rem; line-height: 1.5;
+            }
+            .day24-game .day24-riddle {
+              position: relative; width: 100%; padding: 1rem .9rem;
+              border: 1px solid rgba(159,36,43,.2); border-radius: 17px;
+              background: rgba(255,255,255,.86);
+              box-shadow: 0 7px 18px rgba(76,46,26,.07);
+              text-align: left;
+            }
+            .day24-game .day24-riddle-label {
+              display: flex; align-items: center; gap: .5rem;
+              margin-bottom: .75rem; color: var(--day24-red);
+              font-size: .73rem; font-weight: 900; letter-spacing: .1em;
+              text-transform: uppercase;
+            }
+            .day24-game .day24-code {
+              display: grid; gap: .42rem; color: #3c3934;
+              font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+              font-size: clamp(.78rem, 3.2vw, .93rem);
+              font-weight: 700; line-height: 1.65;
+              letter-spacing: .015em;
+            }
+            .day24-game .day24-code p { margin: 0; }
+            .day24-game .day24-divider {
+              height: 1px; margin: 1rem 0 .9rem;
+              background: linear-gradient(90deg, transparent, rgba(159,36,43,.25), transparent);
+            }
+            .day24-game .day24-form { display: flex; flex-direction: column; gap: .65rem; width: 100%; }
+            .day24-game .day24-input {
+              width: 100%; min-height: 52px; border: 2px solid #dfd3c0;
+              border-radius: 13px; background: #fff; padding: .8rem 1rem;
+              color: #292524; font-size: 1rem; text-align: center;
+              outline: none; transition: border-color .2s, box-shadow .2s;
+            }
+            .day24-game .day24-input::placeholder { color: #a69a8b; }
+            .day24-game .day24-input:focus {
+              border-color: var(--day24-gold);
+              box-shadow: 0 0 0 4px rgba(214,168,79,.18);
+            }
+            .day24-game .day24-submit {
+              min-height: 51px; border: 0; border-radius: 13px;
+              background: linear-gradient(135deg, #a72b32, #7e1924);
+              color: white; font-size: .88rem; font-weight: 900;
+              letter-spacing: .025em; cursor: pointer;
+              box-shadow: 0 6px 0 #5f1720, 0 10px 18px rgba(126,25,36,.2);
+              transition: transform .15s, box-shadow .15s, filter .15s;
+            }
+            .day24-game .day24-submit:hover { filter: brightness(1.08); transform: translateY(-1px); }
+            .day24-game .day24-submit:active { transform: translateY(3px); box-shadow: 0 3px 0 #5f1720; }
+            .day24-game .day24-feedback {
+              min-height: 1.4rem; margin: .1rem 0 0;
+              color: #a11f2a; font-size: .83rem; font-weight: 800;
+            }
+            .day24-game .day24-footer {
+              margin-top: .8rem; color: #897b69; font-size: .7rem;
+              letter-spacing: .04em;
+            }
+            @media (max-width: 380px) {
+              .day24-game { padding: 1rem .75rem 1.15rem; }
+              .day24-game .day24-riddle { padding: .85rem .7rem; }
+            }
+          </style>
+          <section class="day24-game text-center flex flex-col items-center gap-3">
+            <div class="day24-topline"><span>🎄</span> 24 dicembre <span>✦</span> Speciale Natale</div>
+            <div aria-hidden="true" class="text-4xl mt-1">🎁</div>
+            <h2 class="day24-heading">La parola segreta</h2>
+            <p class="day24-subtitle">Un ultimo enigma ti aspetta. Decifra il codice e inserisci la parola per completare la sfida!</p>
+
+            <div class="day24-riddle">
+              <div class="day24-riddle-label"><span>🔎</span> Trova la parola nascosta</div>
+              <div class="day24-code">
+                <p>1,7 / 1,9 / 1,4 / 5 / 1,6 / 3 / 1 / 1,0 / 9 /</p>
+                <p>6 / 1,6 / 1 / 7 / 9 / 1,0 / 9 / 1,7 / 1,8 /</p>
+                <p>9 / 3 / 8 / 5 / 1,4 / 9 / 1,6 / 1 / 1,0 / 9 /</p>
+                <p>4 / 1,3 / 1,7 / 1,3</p>
+              </div>
+            </div>
+
+            <div class="day24-divider w-full"></div>
+            <form class="day24-form" id="day24-riddle-form">
+              <label for="day24-riddle-answer" class="text-sm font-bold text-emerald-950">La tua risposta</label>
+              <input
+                id="day24-riddle-answer"
+                type="text"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                placeholder="Scrivi qui la parola..."
+                class="day24-input"
+              />
+              <button type="submit" class="day24-submit">
+                🔓 Verifica la risposta
+              </button>
+              <p id="day24-riddle-feedback" class="day24-feedback" aria-live="polite"></p>
+            </form>
+            <p class="day24-footer">✨ Un piccolo enigma per arrivare alla magia del Natale ✨</p>
+          </section>
+        `;
+
+        const form = container.querySelector("#day24-riddle-form");
+        const input = container.querySelector("#day24-riddle-answer");
+        const feedback = container.querySelector("#day24-riddle-feedback");
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          if (input.value.trim().toLowerCase() === "supercalifragilistichespiralidosoo") {
+            markDayWon(dayNum);
+          } else {
+            feedback.textContent = "❌ Risposta sbagliata, riprova!";
+            feedback.className = "day24-feedback text-sm font-bold text-red-700";
+          }
+        });
       }
 
       // Placeholder per gli altri giorni (12 - 24 Dicembre)
