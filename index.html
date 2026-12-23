@@ -899,6 +899,11 @@
           return;
         }
 
+        if (dayNum === 23) {
+          startTowerDefenseGame(body, dayNum);
+          return;
+        }
+
         startPlaceholderGame(body, dayNum, cfg);
       }
 
@@ -11726,6 +11731,297 @@
         render(false);
 
         state.cleanupFn = () => { closed = true; };
+      }
+
+      // ===== Gioco del 23 Dicembre: Assedio al Villaggio (tower defense) =====
+      const TD_PATH = [[-12,60],[295,60],[295,160],[65,160],[65,275],[295,275],[295,380],[180,380],[180,472]];
+      const TD_TOWERS = [
+        { n: "Elfo", i: "🧝", cost: 100, range: 78, rate: 0.7, dmg: 1, d: "veloce" },
+        { n: "Gelo", i: "❄️", cost: 140, range: 66, rate: 1.1, dmg: 0.4, slow: 0.5, d: "rallenta" },
+        { n: "Castagne", i: "🌰", cost: 240, range: 86, rate: 1.6, dmg: 3, splash: 40, d: "ad area" },
+        { n: "Stella", i: "🌟", cost: 320, range: 165, rate: 1.5, dmg: 8, d: "cecchino" }
+      ];
+      const TD_FOES = {
+        f: { i: "👺", hp: 3, sp: 46, gold: 4, arm: 0, hurt: 1, r: 11 },
+        v: { i: "🦊", hp: 3, sp: 92, gold: 5, arm: 0, hurt: 1, r: 10 },
+        g: { i: "⛄", hp: 14, sp: 30, gold: 11, arm: 0.6, hurt: 3, r: 14 },
+        B: { i: "👹", hp: 260, sp: 24, gold: 120, arm: 0.6, hurt: 20, r: 22 }
+      };
+      // ondate: [tipo, quantità, secondi tra uno e l'altro]
+      const TD_WAVES = [
+        [["f",10,0.9]], [["f",16,0.7]], [["f",10,0.6],["v",8,0.7]], [["g",5,1.6],["f",12,0.5]], [["v",22,0.4]],
+        [["g",10,1.1],["f",20,0.35]], [["v",18,0.35],["g",8,1]], [["f",45,0.22]], [["g",18,0.75],["v",15,0.35]], [["f",20,0.3],["B",1,1]],
+        [["v",40,0.22]], [["g",28,0.55]], [["f",60,0.15],["g",12,0.6]], [["v",35,0.2],["g",25,0.45]], [["g",20,0.5],["B",2,5],["v",30,0.25]]
+      ];
+      function tdEngine() {
+        const segs = TD_PATH.slice(1).map((b, i) => {
+          const a = TD_PATH[i];
+          return { a, b, l: Math.hypot(b[0] - a[0], b[1] - a[1]) };
+        });
+        const total = segs.reduce((t, x) => t + x.l, 0);
+        const s = { money: 420, lives: 20, wave: 0, running: false, foes: [], towers: [], queue: [], shots: [], time: 0 };
+        function pos(d) {
+          for (const g of segs) {
+            if (d <= g.l) return [g.a[0] + ((g.b[0] - g.a[0]) * d) / g.l, g.a[1] + ((g.b[1] - g.a[1]) * d) / g.l];
+            d -= g.l;
+          }
+          return TD_PATH[TD_PATH.length - 1];
+        }
+        function canPlace(x, y) {
+          if (x < 14 || x > 346 || y < 48 && x > 0 || y > 446) return false;
+          for (const g of segs) {
+            const dx = g.b[0] - g.a[0], dy = g.b[1] - g.a[1];
+            const u = Math.max(0, Math.min(1, ((x - g.a[0]) * dx + (y - g.a[1]) * dy) / (g.l * g.l)));
+            if (Math.hypot(x - g.a[0] - dx * u, y - g.a[1] - dy * u) < 27) return false;
+          }
+          return s.towers.every((t) => Math.hypot(t.x - x, t.y - y) >= 30);
+        }
+        function place(k, x, y) {
+          const d = TD_TOWERS[k];
+          if (s.money < d.cost || !canPlace(x, y)) return null;
+          s.money -= d.cost;
+          const t = { k, x, y, lv: 0, cd: 0, spent: d.cost, range: d.range, dmg: d.dmg, rate: d.rate };
+          s.towers.push(t);
+          return t;
+        }
+        const upCost = (t) => (t.lv >= 2 ? null : Math.round(TD_TOWERS[t.k].cost * (t.lv ? 1.5 : 0.9)));
+        function upgrade(t) {
+          const c = upCost(t);
+          if (c === null || s.money < c) return;
+          s.money -= c;
+          t.spent += c;
+          t.lv++;
+          t.dmg *= 1.8;
+          t.range += 10;
+          t.rate *= 0.85;
+        }
+        function sell(t) {
+          s.money += Math.round(t.spent * 0.7);
+          s.towers.splice(s.towers.indexOf(t), 1);
+        }
+        function startWave() {
+          if (s.running || s.wave >= TD_WAVES.length) return;
+          s.queue = [];
+          let at = 0;
+          for (const [type, n, gap] of TD_WAVES[s.wave]) for (let i = 0; i < n; i++) s.queue.push({ type, at: (at += gap) });
+          s.wave++;
+          s.time = 0;
+          s.running = true;
+        }
+        function step(dt) {
+          s.shots = s.shots.filter((q) => (q.life -= dt) > 0);
+          if (!s.running) return;
+          s.time += dt;
+          while (s.queue.length && s.queue[0].at <= s.time) {
+            const type = s.queue.shift().type;
+            const hp = TD_FOES[type].hp * (1 + (s.wave - 1) * 0.11);
+            s.foes.push({ type, hp, max: hp, d: 0, slow: 0, p: pos(0) });
+          }
+          for (const f of s.foes) {
+            const def = TD_FOES[f.type];
+            f.slow -= dt;
+            f.d += def.sp * dt * (f.slow > 0 ? (f.type === "B" ? 0.75 : 0.5) : 1);
+            f.p = pos(f.d);
+            if (f.d >= total && f.hp > 0) {
+              f.hp = 0;
+              f.leaked = true;
+              s.lives -= def.hurt;
+            }
+          }
+          const hit = (f, dmg) => {
+            if (f.hp <= 0) return;
+            f.hp -= Math.max(dmg * 0.25, dmg - TD_FOES[f.type].arm);
+            if (f.hp <= 0) s.money += TD_FOES[f.type].gold;
+          };
+          for (const t of s.towers) {
+            if ((t.cd -= dt) > 0) continue;
+            const d = TD_TOWERS[t.k];
+            const near = s.foes.filter((f) => f.hp > 0 && Math.hypot(f.p[0] - t.x, f.p[1] - t.y) <= t.range);
+            if (!near.length) continue;
+            const first = near.reduce((a, b) => (b.d > a.d ? b : a));
+            t.cd = t.rate;
+            if (d.slow) near.forEach((f) => { f.slow = 1.3; hit(f, t.dmg); });
+            else if (d.splash) s.foes.filter((f) => Math.hypot(f.p[0] - first.p[0], f.p[1] - first.p[1]) <= d.splash).forEach((f) => hit(f, t.dmg));
+            else hit(first, t.dmg);
+            s.shots.push({ x: t.x, y: t.y, to: first.p, k: t.k, r: t.range, life: 0.12 });
+          }
+          s.foes = s.foes.filter((f) => f.hp > 0);
+          if (!s.queue.length && !s.foes.length) {
+            s.running = false;
+            s.money += 40 + s.wave * 9;
+          }
+        }
+        return { s, place, upgrade, upCost, sell, startWave, step, canPlace };
+      }
+      function startTowerDefenseGame(container, dayNum) {
+        const B = "sketch-btn px-2 py-2 text-xs font-bold";
+        container.innerHTML = `
+          <div class="w-full max-w-sm flex flex-col gap-2 select-none" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">
+            <canvas width="720" height="920" style="display:block;margin:0 auto;max-width:100%;max-height:60vh;touch-action:none;border:3px solid #1b2a4a;border-radius:14px;box-shadow:0 5px 0 #1b2a4a"></canvas>
+            <div class="grid grid-cols-4 gap-1.5">${TD_TOWERS.map((t, i) => `<button type="button" data-k="${i}" class="${B}">${t.i} ${t.n}<br>💰${t.cost}<br><span class="font-normal">${t.d}</span></button>`).join("")}</div>
+            <div class="td-sel hidden grid grid-cols-2 gap-1.5"><button type="button" class="td-up ${B}"></button><button type="button" class="td-sell ${B}"></button></div>
+            <div class="grid grid-cols-3 gap-1.5"><button type="button" class="td-go col-span-2 ${B} sketch-btn-gold"></button><button type="button" class="td-fast ${B}">⏩ x1</button></div>
+            <p class="td-tip text-xs text-center text-zinc-600">Scegli una torre e tocca la neve per piazzarla. Tocca una torre per potenziarla. Resisti a ${TD_WAVES.length} ondate!</p>
+          </div>`;
+        const $ = (q) => container.querySelector(q);
+        const cv = $("canvas");
+        const c = cv.getContext("2d");
+        let e = tdEngine(), shop = null, sel = null, speed = 1, last = 0, anim = 0, done = false, timer = null;
+        function ui() {
+          const s = e.s;
+          container.querySelectorAll("[data-k]").forEach((b) => {
+            b.classList.toggle("sketch-btn-gold", shop === +b.dataset.k);
+            b.style.opacity = s.money >= TD_TOWERS[b.dataset.k].cost ? 1 : 0.5;
+          });
+          $(".td-sel").classList.toggle("hidden", !sel);
+          if (sel) {
+            const u = e.upCost(sel);
+            $(".td-up").textContent = u === null ? "Livello massimo" : `⬆ Potenzia (💰${u})`;
+            $(".td-sell").textContent = `Vendi (+💰${Math.round(sel.spent * 0.7)})`;
+          }
+          $(".td-go").textContent = s.lives <= 0 ? "↺ Riprova" : s.running ? "Ondata in corso…" : "▶ Avvia ondata";
+        }
+        function circle(x, y, r, fill) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = fill; c.fill(); }
+        function poly(pts, fill) { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.fillStyle = fill; c.fill(); }
+        function box(x, y, w, h, r, fill) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); c.fillStyle = fill; c.fill(); }
+        function text(t, x, y, size, col, align) { c.font = `bold ${size}px sans-serif`; c.textAlign = align || "center"; c.textBaseline = "middle"; c.fillStyle = col; c.fillText(t, x, y); }
+        function eyes(x, y, d, col) { circle(x - d, y, 1.6, col || "#111"); circle(x + d, y, 1.6, col || "#111"); }
+        const snow = Array.from({ length: 45 }, () => ({ x: Math.random() * 360, y: Math.random() * 460, v: 8 + Math.random() * 18, r: 0.7 + Math.random() * 1.4 }));
+        const bumps = Array.from({ length: 90 }, () => [Math.random() * 360, Math.random() * 460, 2 + Math.random() * 9]);
+        let floaters = [], prev = [], clock = 0, banner = 0, seenWave = 0;
+        function pine(x, y, k) {
+          circle(x, y + 12 * k, 11 * k, "rgba(30,60,90,.14)");
+          box(x - 2 * k, y + 6 * k, 4 * k, 8 * k, 1, "#6d4c41");
+          [[9, 14], [0, 12], [-8, 9]].forEach(([dy, w]) => {
+            poly([[x - w * k, y + dy * k], [x, y + (dy - 15) * k], [x + w * k, y + dy * k]], "#1f7a4d");
+            poly([[x - 4 * k, y + (dy - 9) * k], [x, y + (dy - 15) * k], [x + 4 * k, y + (dy - 9) * k]], "#fff");
+          });
+        }
+        function house(x, y) {
+          box(x - 20, y - 8, 40, 28, 3, "#b7483f");
+          poly([[x - 26, y - 6], [x, y - 28], [x + 26, y - 6]], "#f8fbff");
+          box(x - 5, y + 4, 10, 16, 3, "#5d3a2e");
+          box(x - 16, y, 8, 8, 1, "#ffd966");
+          box(x + 8, y, 8, 8, 1, "#ffd966");
+        }
+        function scenery() {
+          const g = c.createLinearGradient(0, 0, 0, 460);
+          g.addColorStop(0, "#d6ecfb"); g.addColorStop(1, "#f7fbff");
+          c.fillStyle = g; c.fillRect(0, 0, 360, 460);
+          bumps.forEach((b) => circle(b[0], b[1], b[2], "rgba(255,255,255,.55)"));
+          c.lineJoin = c.lineCap = "round";
+          for (const [w, col] of [[40, "#ffffff"], [33, "#8a6a55"], [27, "#c9a383"], [2, "#e7cdb2"]]) {
+            c.lineWidth = w; c.strokeStyle = col; c.setLineDash(w === 2 ? [7, 11] : []);
+            c.beginPath(); TD_PATH.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke();
+          }
+          c.setLineDash([]);
+          [[22, 112, 0.8], [338, 222, 0.8], [22, 330, 1], [340, 420, 1.1], [30, 425, 1.4], [75, 440, 0.9]].forEach((p) => pine(...p));
+          house(250, 430); house(112, 432);
+          box(143, 440, 14, 13, 2, "#d32f2f"); box(148, 440, 4, 13, 0, "#ffd54f");
+        }
+        function tower(t) {
+          const { x, y, k } = t;
+          circle(x + 2, y + 6, 15, "rgba(30,60,90,.22)");
+          circle(x, y + 2, 15, "#78909c"); circle(x, y, 14, ["#66bb6a", "#4fc3f7", "#ef8a3c", "#7e57c2"][k]);
+          if (k === 0) {
+            circle(x, y + 1, 7, "#ffd9b3"); poly([[x - 9, y - 3], [x + 3, y - 18], [x + 9, y - 3]], "#2e7d32"); circle(x + 3, y - 18, 2.5, "#e53935"); eyes(x, y + 1, 3); circle(x + 11, y + 5, 3.5, "#fff");
+          } else if (k === 1) {
+            c.strokeStyle = "#fff"; c.lineWidth = 2;
+            for (let i = 0; i < 3; i++) { const a = (i * Math.PI) / 3 + clock; c.beginPath(); c.moveTo(x - Math.cos(a) * 11, y - Math.sin(a) * 11); c.lineTo(x + Math.cos(a) * 11, y + Math.sin(a) * 11); c.stroke(); }
+            circle(x, y, 4, "#e1f5fe");
+          } else if (k === 2) {
+            box(x - 4, y - 17, 8, 17, 3, "#37474f"); circle(x, y + 2, 9, "#455a64"); circle(x, y - 17, 4, "#8d4a22");
+          } else {
+            const pts = Array.from({ length: 10 }, (_, i) => { const a = (i * Math.PI) / 5 - Math.PI / 2, r = i % 2 ? 5 : 12; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; });
+            poly(pts, "#ffe14d"); eyes(x, y, 2.5);
+          }
+          for (let i = 0; i < t.lv; i++) circle(x - 4 + i * 8, y + 15, 3, "#ffd600");
+        }
+        function foe(f) {
+          const d = TD_FOES[f.type], x = f.p[0], r = d.r, y = f.p[1] + Math.sin(clock * 9 + f.max + f.d / 9) * 1.5;
+          circle(x, f.p[1] + r * 0.8, r * 0.8, "rgba(30,60,90,.2)");
+          if (f.type === "g") {
+            circle(x, y + 5, r * 0.8, "#fff"); circle(x, y - 6, r * 0.55, "#fff"); box(x - 6, y - 19, 12, 8, 1, "#263238"); eyes(x, y - 7, 3); poly([[x, y - 5], [x + 9, y - 3], [x, y - 2]], "#fb8c00"); box(x - 8, y - 1, 16, 4, 2, "#d32f2f");
+          } else if (f.type === "v") {
+            poly([[x - r, y - r], [x - 2, y - 5], [x - 7, y + 3]], "#e65100"); poly([[x + r, y - r], [x + 2, y - 5], [x + 7, y + 3]], "#e65100"); circle(x, y, r * 0.8, "#fb8c00"); poly([[x - 6, y + 2], [x + 6, y + 2], [x, y + 10]], "#fff"); circle(x, y + 8, 2, "#111"); eyes(x, y - 1, 3.5);
+          } else {
+            const body = f.type === "B" ? "#4a3f8f" : "#3f8fb5";
+            poly([[x - r * 0.7, y - r * 0.5], [x - r * 0.9, y - r * 1.2], [x - r * 0.1, y - r * 0.8]], "#e1f5fe"); poly([[x + r * 0.7, y - r * 0.5], [x + r * 0.9, y - r * 1.2], [x + r * 0.1, y - r * 0.8]], "#e1f5fe");
+            circle(x, y, r * 0.85, body); eyes(x, y - 2, r * 0.3, "#fff59d"); box(x - r * 0.4, y + r * 0.25, r * 0.8, 3, 1, "#fff");
+          }
+          if (f.slow > 0) circle(x, y, r + 2, "rgba(129,212,250,.45)");
+          if (f.hp < f.max) { box(x - r, y - r - 11, r * 2, 4, 2, "#263238"); box(x - r, y - r - 11, Math.max(1, (r * 2 * f.hp) / f.max), 4, 2, "#66bb6a"); }
+        }
+        function hud() {
+          const s = e.s;
+          box(5, 5, 132, 28, 14, "rgba(20,32,60,.92)"); text(`ONDATA ${s.wave}/${TD_WAVES.length}`, 71, 20, 14, "#fff");
+          box(143, 5, 126, 28, 14, "rgba(20,32,60,.92)"); circle(159, 19, 8, "#ffca28"); text("€", 159, 20, 11, "#6d4c00"); text(`Soldi ${s.money}`, 214, 20, 14, "#ffe082");
+          box(275, 5, 80, 28, 14, "rgba(20,32,60,.92)"); text(`❤️ ${Math.max(0, s.lives)}`, 315, 20, 14, "#fff");
+        }
+        function draw(dt) {
+          const s = e.s;
+          clock += dt;
+          c.setTransform(2, 0, 0, 2, 0, 0);
+          scenery();
+          if (sel) circle(sel.x, sel.y, sel.range, "rgba(59,130,246,.18)");
+          s.towers.forEach(tower);
+          prev.forEach((f) => { if (f.hp <= 0 && !f.leaked) floaters.push({ x: f.p[0], y: f.p[1], t: 0.8, v: TD_FOES[f.type].gold }); });
+          prev = s.foes.slice();
+          s.foes.forEach(foe);
+          for (const q of s.shots) {
+            if (q.k === 1) circle(q.x, q.y, q.r, "rgba(79,195,247,.22)");
+            else {
+              const u = 1 - q.life / 0.12, px = q.x + (q.to[0] - q.x) * u, py = q.y + (q.to[1] - q.y) * u;
+              c.lineWidth = 2; c.strokeStyle = ["rgba(144,202,249,.8)", "", "rgba(121,85,72,.7)", "rgba(255,193,7,.9)"][q.k];
+              c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(px, py); c.stroke();
+              circle(px, py, q.k === 2 ? 5 : 3.5, ["#fff", "", "#6d3a1a", "#ffd600"][q.k]);
+              if (q.k === 2) circle(q.to[0], q.to[1], 28 * u, "rgba(255,138,0,.3)");
+            }
+          }
+          floaters = floaters.filter((f) => (f.t -= dt) > 0);
+          floaters.forEach((f) => text(`+${f.v}`, f.x, f.y - (0.8 - f.t) * 28, 12, "#b26a00"));
+          snow.forEach((p) => { p.y = (p.y + p.v * dt) % 460; circle(p.x, p.y, p.r, "rgba(255,255,255,.95)"); });
+          if (s.wave !== seenWave) { seenWave = s.wave; banner = s.wave ? 1.6 : 0; }
+          if ((banner -= dt) > 0) { box(105, 205, 150, 36, 18, "rgba(183,28,28,.9)"); text(`Ondata ${s.wave}`, 180, 224, 19, "#fff"); }
+          hud();
+          if (s.lives <= 0 || done) { box(30, 190, 300, 80, 18, "rgba(15,23,42,.9)"); text(done ? "🎉 Villaggio salvo!" : "Il villaggio è caduto!", 180, 230, 22, "#fff"); }
+        }
+        function loop(ts) {
+          const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0);
+          last = ts;
+          const s = e.s;
+          if (s.lives > 0 && !done) {
+            for (let i = 0; i < speed; i++) e.step(dt);
+            if (s.wave === TD_WAVES.length && !s.running && s.lives > 0) {
+              done = true;
+              timer = setTimeout(() => markDayWon(dayNum), 1500);
+            }
+          }
+          ui();
+          draw(dt);
+          anim = requestAnimationFrame(loop);
+        }
+        cv.addEventListener("pointerdown", (ev) => {
+          ev.preventDefault();
+          const r = cv.getBoundingClientRect();
+          const x = ((ev.clientX - r.left) / r.width) * 360, y = ((ev.clientY - r.top) / r.height) * 460;
+          const t = e.s.towers.find((q) => Math.hypot(q.x - x, q.y - y) < 18);
+          if (t) { sel = t; shop = null; }
+          else if (shop !== null && e.place(shop, x, y)) shop = null;
+          else sel = null;
+          ui();
+        });
+        container.querySelectorAll("[data-k]").forEach((b) => b.addEventListener("click", () => { shop = +b.dataset.k; sel = null; ui(); }));
+        $(".td-up").addEventListener("click", () => { if (sel) e.upgrade(sel); ui(); });
+        $(".td-sell").addEventListener("click", () => { if (sel) e.sell(sel); sel = null; ui(); });
+        $(".td-fast").addEventListener("click", () => { speed = speed === 1 ? 3 : 1; $(".td-fast").textContent = `⏩ x${speed}`; });
+        $(".td-go").addEventListener("click", () => {
+          if (e.s.lives <= 0) { e = tdEngine(); sel = shop = null; }
+          else e.startWave();
+          ui();
+        });
+        anim = requestAnimationFrame(loop);
+        state.cleanupFn = () => { cancelAnimationFrame(anim); clearTimeout(timer); };
       }
 
       // Placeholder per gli altri giorni (12 - 24 Dicembre)
